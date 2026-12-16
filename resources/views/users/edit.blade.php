@@ -1,16 +1,23 @@
 @extends('layouts.app')
 
 @section('title', 'Edit '.$user->name)
-@section('page-title', 'User Management')
 
 @section('content')
     <div class="page-header">
         <div>
-            <a href="{{ route('users.index') }}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Back to users</a>
-            <h1 class="mt-1">Edit {{ $user->name }}</h1>
-            <div class="d-flex align-items-center gap-2">
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('users.index') }}">{{ auth()->user()->isHq() ? 'Users' : 'Staff' }}</a><span class="sep">/</span>
+                <span class="current">{{ $user->name }}</span>
+            </div>
+            <h1 class="d-flex align-items-center gap-3">
+                <span class="avatar">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                {{ $user->name }}
+            </h1>
+            <div class="d-flex align-items-center gap-2 mt-2">
                 @include('partials.role-badge', ['role' => $user->role])
                 @include('partials.status-badge', ['status' => $user->is_active ? 'account_active' : 'account_pending'])
+                <span class="text-faint small">{{ $user->email }}</span>
             </div>
         </div>
     </div>

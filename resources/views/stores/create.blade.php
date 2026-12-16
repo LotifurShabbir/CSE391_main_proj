@@ -1,14 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Add Store')
-@section('page-title', 'Stores')
+@section('title', 'Add store')
 
 @section('content')
     <div class="page-header">
         <div>
-            <a href="{{ route('stores.index') }}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Back to stores</a>
-            <h1 class="mt-1">Add Store</h1>
-            <p class="text-muted mb-0">Open a new branch. Its asset tag counter starts at 0001 automatically.</p>
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('stores.index') }}">Stores</a><span class="sep">/</span>
+                <span class="current">New</span>
+            </div>
+            <h1>Add store</h1>
         </div>
     </div>
 

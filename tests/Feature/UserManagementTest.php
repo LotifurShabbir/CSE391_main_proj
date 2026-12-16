@@ -51,7 +51,7 @@ class UserManagementTest extends TestCase
     {
         $staff = $this->user('staff.dhk@inventory.test');
 
-        $this->actingAs($staff)->get('/users')->assertForbidden()->assertSee('Access denied')->assertSee('Back to Dashboard');
+        $this->actingAs($staff)->get('/users')->assertForbidden()->assertSee('Access denied')->assertSee('Back to dashboard');
         $this->actingAs($staff)->get('/users/create')->assertForbidden();
         $this->actingAs($staff)->post('/users', $this->payload())->assertForbidden();
         $this->actingAs($staff)->patch('/users/'.$this->user('pending.staff@inventory.test')->id.'/toggle-active')->assertForbidden();

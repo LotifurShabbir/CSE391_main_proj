@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\PreventBackHistory;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // route('...')->middleware('role:hq_admin,store_manager')
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'prevent-back-history' => PreventBackHistory::class, // no browser cache for signed-in pages
         ]);
 
         // Checked on every web request: deactivated users are signed out right away.

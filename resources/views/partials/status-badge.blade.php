@@ -1,29 +1,28 @@
 {{--
-    One badge for every status in the system (assets, loans, transfers, accounts).
+    One status badge for the whole system (assets, loans, transfers, accounts, stores).
+    Colour rule: emerald = good, amber = needs attention / in progress, rose = out of service, blue = informational.
     Usage: @include('partials.status-badge', ['status' => $asset->status])
 --}}
 @php
-    [$color, $icon, $label] = match ($status) {
+    [$tone, $label] = match ($status) {
         // assets
-        'available'      => ['success', 'check-circle', 'Available'],
-        'on_loan'        => ['warning', 'person-badge', 'On Loan'],
-        'decommissioned' => ['secondary', 'archive', 'Decommissioned'],
+        'available' => ['ok', 'Available'],
+        'on_loan' => ['warn', 'On loan'],
+        'decommissioned' => ['bad', 'Decommissioned'],
         // loans
-        'active'         => ['primary', 'hourglass-split', 'Active'],
-        'returned'       => ['success', 'arrow-return-left', 'Returned'],
+        'active' => ['info', 'Active'],
+        'returned' => ['ok', 'Returned'],
         // transfers
-        'pending'        => ['warning', 'clock', 'Pending'],
-        'accepted'       => ['success', 'check2-circle', 'Accepted'],
-        'rejected'       => ['danger', 'x-circle', 'Rejected'],
+        'pending' => ['warn', 'Pending'],
+        'accepted' => ['ok', 'Accepted'],
+        'rejected' => ['bad', 'Rejected'],
         // user accounts
-        'account_active'  => ['success', 'check-circle-fill', 'Active'],
-        'account_pending' => ['warning', 'hourglass-split', 'Pending Approval'],
+        'account_active' => ['ok', 'Active'],
+        'account_pending' => ['warn', 'Pending approval'],
         // stores / departments
-        'inactive'        => ['secondary', 'pause-circle', 'Inactive'],
-        default          => ['secondary', 'dot', ucfirst(str_replace('_', ' ', (string) $status))],
+        'inactive' => ['bad', 'Inactive'],
+        default => ['', ucfirst(str_replace('_', ' ', (string) $status))],
     };
 @endphp
 
-<span class="badge-soft badge-soft-{{ $color }}">
-    <i class="bi bi-{{ $icon }}"></i>{{ $label }}
-</span>
+<span class="status {{ $tone ? 'status-'.$tone : '' }}">{{ $label }}</span>

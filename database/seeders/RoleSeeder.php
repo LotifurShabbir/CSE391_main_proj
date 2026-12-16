@@ -5,6 +5,12 @@ namespace Database\Seeders;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
 
+/**
+ * The three access levels used by the role middleware and policies.
+ *
+ * Tables written:
+ *  - roles  3 rows: hq_admin, store_manager, store_staff
+ */
 class RoleSeeder extends Seeder
 {
     public function run(): void

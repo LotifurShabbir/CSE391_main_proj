@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,11 +41,14 @@ class RegisterController extends Controller
             'store_id.exists' => 'Please select a valid, active store.',
         ]);
 
-        User::create([
+        $user = User::create([
             ...$data,
             'role_id' => Role::idFor(Role::STORE_STAFF),
             'is_active' => false,
         ]);
+
+        AuditLogger::log('user.registered', storeId: $user->store_id, actor: $user,
+            remarks: "{$user->email} registered and is waiting for approval");
 
         return redirect()->route('login')->with('success',
             'Registration submitted! Your account is awaiting approval by your Store Manager or HQ. '

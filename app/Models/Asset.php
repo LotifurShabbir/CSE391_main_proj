@@ -18,7 +18,9 @@ class Asset extends Model
     use HasFactory, SoftDeletes;
 
     public const STATUS_AVAILABLE = 'available';
+
     public const STATUS_ON_LOAN = 'on_loan';
+
     public const STATUS_DECOMMISSIONED = 'decommissioned';
 
     /** The 9 inventory fields + store (used for forms and audit log snapshots). */
@@ -93,6 +95,15 @@ class Asset extends Model
     public function pendingTransfer(): HasOne
     {
         return $this->hasOne(AssetTransfer::class)->where('status', AssetTransfer::STATUS_PENDING);
+    }
+
+    /**
+     * Can it be loaned, transferred or decommissioned right now?
+     * Only when it sits in its store (available) and isn't already on its way to another one.
+     */
+    public function isFreeForAction(): bool
+    {
+        return $this->status === self::STATUS_AVAILABLE && ! $this->pendingTransfer()->exists();
     }
 
     public function auditLogs(): HasMany

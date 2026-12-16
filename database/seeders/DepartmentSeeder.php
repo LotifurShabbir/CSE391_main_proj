@@ -6,6 +6,12 @@ use App\Models\Department;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
+/**
+ * The HQ-controlled "Department In Charge" dropdown list.
+ *
+ * Tables written:
+ *  - departments  5 rows, created_by = the HQ account
+ */
 class DepartmentSeeder extends Seeder
 {
     public function run(): void

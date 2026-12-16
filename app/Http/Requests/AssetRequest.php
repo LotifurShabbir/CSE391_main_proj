@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  * - asset_tag is never accepted from the form (the system generates it).
  * - store_id is only chosen when creating: HQ picks any active store,
  *   a Manager may only use their own store. After that, moving an asset
- *   to another store goes through the transfer workflow (Milestone 3).
+ *   to another store goes through the transfer workflow (TransferController).
  */
 class AssetRequest extends FormRequest
 {

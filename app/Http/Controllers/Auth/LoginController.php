@@ -47,7 +47,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'))
-            ->with('success', "Welcome back, {$user->name}!");
+            ->with('success', "Signed in as {$user->name}.");
     }
 
     /** POST /logout — end the session completely. */
@@ -58,6 +58,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'You have been logged out.');
+        return redirect()->route('login')->with('success', 'You have been signed out.');
     }
 }

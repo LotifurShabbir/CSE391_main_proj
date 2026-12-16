@@ -232,6 +232,26 @@ class AssetTest extends TestCase
             $this->get($url)->assertOk();
         }
 
-        $this->actingAs($this->user('staff.dhk@inventory.test'))->get('/dashboard')->assertOk()->assertSee('Assets With Me');
+        $this->actingAs($this->user('staff.dhk@inventory.test'))->get('/dashboard')->assertOk()->assertSee('Assets with me');
+    }
+
+    public function test_dashboard_figures_and_charts_only_count_assets_the_user_may_see(): void
+    {
+        $hqCharts = $this->actingAs($this->user('hq@inventory.test'))->get('/dashboard')->assertOk()->viewData('charts');
+        $this->assertSame(['CTG', 'DHK', 'SYL'], $hqCharts['bar']['labels']->all());
+        $this->assertSame(Asset::count(), $hqCharts['doughnut']['total']);
+
+        $manager = $this->user('manager.dhk@inventory.test');
+        $response = $this->actingAs($manager)->get('/dashboard')->assertOk();
+        $dhkCount = Asset::where('store_id', $manager->store_id)->count();
+        $barTotal = collect($response->viewData('charts')['bar']['series'])->sum(fn (array $series) => $series['data']->sum());
+
+        $this->assertSame($dhkCount, $barTotal);
+        $this->assertSame($dhkCount, $response->viewData('cards')[0]['value']);
+
+        $staff = $this->user('staff.dhk@inventory.test');
+        $response = $this->actingAs($staff)->get('/dashboard')->assertOk();
+        $this->assertNull($response->viewData('charts'));
+        $this->assertSame($staff->activeLoans()->count(), $response->viewData('cards')[0]['value']);
     }
 }

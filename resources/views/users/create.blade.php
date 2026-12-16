@@ -2,17 +2,22 @@
 
 @php $isManager = auth()->user()->isManager(); @endphp
 
-@section('title', $isManager ? 'Add Staff' : 'Add User')
-@section('page-title', 'User Management')
+@section('title', $isManager ? 'Add staff member' : 'Add user')
 
 @section('content')
     <div class="page-header">
         <div>
-            <a href="{{ route('users.index') }}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Back to users</a>
-            <h1 class="mt-1">{{ $isManager ? 'Add Staff Member' : 'Add User' }}</h1>
-            <p class="text-muted mb-0">
-                {{ $isManager ? 'Create a Store-Level Staff account for '.auth()->user()->store->name.'.' : 'Create an account for any role and store.' }}
-            </p>
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('users.index') }}">{{ $isManager ? 'Staff' : 'Users' }}</a><span class="sep">/</span>
+                <span class="current">New</span>
+            </div>
+            <h1>{{ $isManager ? 'Add staff member' : 'Add user' }}</h1>
+            @if ($isManager)
+                <div class="page-meta">
+                    <span class="chip"><span class="mono">{{ auth()->user()->store->store_code }}</span>{{ auth()->user()->store->name }}</span>
+                </div>
+            @endif
         </div>
     </div>
 

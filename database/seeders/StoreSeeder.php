@@ -5,6 +5,13 @@ namespace Database\Seeders;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 
+/**
+ * The three demo branches.
+ *
+ * Tables written:
+ *  - stores               3 rows (DHK, CTG, SYL)
+ *  - asset_tag_sequences  1 row per store with last_number = 0 (created by the Store model)
+ */
 class StoreSeeder extends Seeder
 {
     public function run(): void

@@ -1,14 +1,19 @@
 @extends('layouts.app')
 
 @section('title', 'Edit '.$store->name)
-@section('page-title', 'Stores')
 
 @section('content')
     <div class="page-header">
         <div>
-            <a href="{{ route('stores.index') }}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Back to stores</a>
-            <h1 class="mt-1">Edit {{ $store->name }}</h1>
-            <span class="store-code">{{ $store->store_code }}</span>
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('stores.index') }}">Stores</a><span class="sep">/</span>
+                <span class="current">{{ $store->name }}</span>
+            </div>
+            <h1 class="d-flex align-items-center gap-3">
+                <span class="store-code">{{ $store->store_code }}</span>
+                {{ $store->name }}
+            </h1>
         </div>
     </div>
 

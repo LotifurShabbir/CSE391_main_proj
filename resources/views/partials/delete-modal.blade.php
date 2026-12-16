@@ -5,26 +5,26 @@
                                      data-action="{{ route('assets.destroy', $asset) }}" data-name="DHK-0001">
 --}}
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form method="POST" id="deleteModalForm">
-                @csrf
-                @method('DELETE')
-                <div class="modal-body p-4 text-center">
-                    <div class="error-icon mx-auto mb-3"><i class="bi bi-trash3"></i></div>
-                    <h5 id="deleteModalTitle">Delete <span data-delete-name></span>?</h5>
+    <div class="modal-dialog modal-dialog-centered modal-confirm">
+        <form method="POST" id="deleteModalForm" class="modal-content">
+            @csrf
+            @method('DELETE')
+            <div class="modal-body d-flex gap-3">
+                <span class="modal-icon"><i class="bi bi-trash3"></i></span>
+                <div>
+                    <h2 class="modal-title mb-1" id="deleteModalTitle">Delete <span data-delete-name></span>?</h2>
                     <p class="text-muted mb-0">{{ $message ?? 'This action cannot be undone.' }}</p>
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash3 me-1"></i> Yes, delete</button>
-                </div>
-            </form>
-        </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger">Delete</button>
+            </div>
+        </form>
     </div>
 </div>
 
-@push('scripts')
+@pushOnce('scripts')
     <script>
         // Point the modal's form at the item whose Delete button was clicked.
         document.getElementById('deleteModal').addEventListener('show.bs.modal', (event) => {
@@ -33,4 +33,4 @@
             document.querySelector('#deleteModal [data-delete-name]').textContent = trigger.dataset.name;
         });
     </script>
-@endpush
+@endPushOnce

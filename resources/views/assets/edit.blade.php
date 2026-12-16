@@ -1,14 +1,18 @@
 @extends('layouts.app')
 
 @section('title', 'Edit '.$asset->asset_tag)
-@section('page-title', 'Inventory')
 
 @section('content')
     <div class="page-header">
         <div>
-            <a href="{{ route('assets.show', $asset) }}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Back to asset</a>
-            <h1 class="mt-1">Edit {{ $asset->equipment_name }}</h1>
-            <div class="d-flex align-items-center gap-2">
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('assets.index') }}">Assets</a><span class="sep">/</span>
+                <a href="{{ route('assets.show', $asset) }}" class="mono">{{ $asset->asset_tag }}</a><span class="sep">/</span>
+                <span class="current">Edit</span>
+            </div>
+            <h1>Edit {{ $asset->equipment_name }}</h1>
+            <div class="d-flex align-items-center gap-2 mt-2">
                 <span class="asset-tag">{{ $asset->asset_tag }}</span>
                 @include('partials.status-badge', ['status' => $asset->status])
             </div>

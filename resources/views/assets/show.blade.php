@@ -2,76 +2,93 @@
 
 @php
     $user = auth()->user();
-    // [label, value] pairs for the detail grid; null values show as "Not recorded".
+    // Label => value pairs for the detail grid; blank values show as "Not recorded".
     $identification = [
-        'Asset Tag Number' => $asset->asset_tag,
-        'Equipment Name'   => $asset->equipment_name,
-        'Manufacturer'     => $asset->manufacturer,
-        'Model Number'     => $asset->model_number,
-        'Serial Number'    => $asset->serial_number,
+        'Equipment name' => $asset->equipment_name,
+        'Manufacturer' => $asset->manufacturer,
+        'Model number' => $asset->model_number,
+        'Serial number' => $asset->serial_number,
     ];
     $purchase = [
-        'Purchase Price'         => $asset->purchase_price !== null ? 'BDT '.number_format((float) $asset->purchase_price, 2) : null,
-        'Purchase Date'          => $asset->purchase_date?->format('j M Y'),
-        'Payment Voucher Number' => $asset->payment_voucher_number,
+        'Purchase price' => $asset->purchase_price !== null ? 'BDT '.number_format((float) $asset->purchase_price, 2) : null,
+        'Purchase date' => $asset->purchase_date?->format('j M Y'),
+        'Payment voucher no.' => $asset->payment_voucher_number,
     ];
+    // What can happen to the asset right now (buttons are disabled otherwise, with the reason shown).
+    $pending = $asset->pendingTransfer;
+    $isFree = $asset->status === 'available' && ! $pending;
+    $blockedReason = match (true) {
+        $asset->status === 'decommissioned' => 'Decommissioned assets are kept for the record only.',
+        $asset->status === 'on_loan' => 'On loan: it must be returned first.',
+        (bool) $pending => 'A transfer to '.$pending->toStore->store_code.' is waiting for approval.',
+        default => null,
+    };
     $assignment = [
-        'Department In Charge' => $asset->department->name.($asset->department->is_active ? '' : ' (inactive)'),
-        'Store'                => $asset->store->store_code.' — '.$asset->store->name,
+        'Department in charge' => $asset->department->name.($asset->department->is_active ? '' : ' (inactive)'),
+        'Store' => $asset->store->store_code.' — '.$asset->store->name,
     ];
 @endphp
 
 @section('title', $asset->asset_tag)
-@section('page-title', 'Inventory')
 
 @section('content')
     <div class="page-header">
         <div>
-            <a href="{{ route('assets.index') }}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Back to assets</a>
-            <h1 class="mt-1">{{ $asset->equipment_name }}</h1>
-            <div class="d-flex align-items-center gap-2">
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('assets.index') }}">{{ $user->isStaff() ? 'My assets' : 'Assets' }}</a><span class="sep">/</span>
+                <span class="current mono">{{ $asset->asset_tag }}</span>
+            </div>
+            <h1>{{ $asset->equipment_name }}</h1>
+            <div class="d-flex align-items-center gap-2 mt-2">
                 <span class="asset-tag lg">{{ $asset->asset_tag }}</span>
                 @include('partials.status-badge', ['status' => $asset->status])
             </div>
         </div>
-        <div class="d-flex gap-2">
-            @can('update', $asset)
-                <a href="{{ route('assets.edit', $asset) }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
-            @endcan
+        <div class="page-actions">
             @can('delete', $asset)
                 <button type="button" class="btn btn-light text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
                         data-action="{{ route('assets.destroy', $asset) }}" data-name="{{ $asset->asset_tag }}">
-                    <i class="bi bi-trash3 me-1"></i> Delete
+                    <i class="bi bi-trash3"></i> Delete
                 </button>
+            @endcan
+            @can('update', $asset)
+                <a href="{{ route('assets.edit', $asset) }}" class="btn btn-primary"><i class="bi bi-pencil"></i> Edit</a>
             @endcan
         </div>
     </div>
 
     <div class="row g-4">
         {{-- Left column: details + history --}}
-        <div class="col-lg-8">
-            <div class="card mb-4">
-                <div class="card-header"><h3 class="card-title">Asset details</h3></div>
-                <div class="card-body p-4">
+        <div class="col-xl-8 d-flex flex-column gap-4">
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Asset details</h2></div>
+                <div class="card-body">
                     @foreach (['Identification' => $identification, 'Purchase' => $purchase, 'Assignment' => $assignment] as $section => $fields)
-                        <div class="section-label {{ $loop->first ? '' : 'mt-4 pt-3 border-top' }}">{{ $section }}</div>
-                        <dl class="detail-grid">
-                            @foreach ($fields as $label => $value)
-                                <div>
-                                    <dt>{{ $label }}</dt>
-                                    <dd class="{{ blank($value) ? 'empty' : '' }}">{{ blank($value) ? 'Not recorded' : $value }}</dd>
-                                </div>
-                            @endforeach
-                        </dl>
+                        <section class="form-section">
+                            <h3 class="form-section-title">{{ $section }}</h3>
+                            <dl class="detail-grid mb-0">
+                                @foreach ($fields as $label => $value)
+                                    <div>
+                                        <dt>{{ $label }}</dt>
+                                        <dd class="{{ blank($value) ? 'empty' : '' }} {{ $section === 'Purchase' ? 'num' : '' }}">{{ blank($value) ? 'Not recorded' : $value }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </section>
                     @endforeach
                 </div>
             </div>
 
             @unless ($user->isStaff())
-                <div class="card mb-4">
-                    <div class="card-header"><h3 class="card-title">Loan history</h3></div>
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Loan history</h2>
+                        </div>
+                    </div>
                     @if ($asset->loans->isEmpty())
-                        <div class="empty-state py-4"><i class="bi bi-clock-history d-block mb-2"></i>This asset has never been loaned.</div>
+                        <div class="empty-state py-4"><i class="bi bi-clock-history"></i>This asset has never been loaned.</div>
                     @else
                         <div class="table-responsive">
                             <table class="table">
@@ -79,10 +96,10 @@
                                 <tbody>
                                     @foreach ($asset->loans->sortByDesc('loaned_at') as $loan)
                                         <tr>
-                                            <td class="fw-semibold">{{ $loan->staff->name }}</td>
-                                            <td>{{ $loan->loaned_at->format('j M Y') }}</td>
-                                            <td>{{ $loan->expected_return_date?->format('j M Y') ?? '—' }}</td>
-                                            <td>{{ $loan->returned_at?->format('j M Y') ?? '—' }}</td>
+                                            <td class="cell-primary">{{ $loan->staff->name }}</td>
+                                            <td class="num text-nowrap">{{ $loan->loaned_at->format('j M Y') }}</td>
+                                            <td class="num text-nowrap">{{ $loan->expected_return_date?->format('j M Y') ?? '—' }}</td>
+                                            <td class="num text-nowrap">{{ $loan->returned_at?->format('j M Y') ?? '—' }}</td>
                                             <td>@include('partials.status-badge', ['status' => $loan->status])</td>
                                         </tr>
                                     @endforeach
@@ -93,74 +110,172 @@
                 </div>
 
                 <div class="card">
-                    <div class="card-header"><h3 class="card-title">Activity history</h3></div>
-                    @forelse ($auditLogs as $log)
-                        @include('partials.activity-item', ['log' => $log])
-                    @empty
-                        <div class="empty-state py-4"><i class="bi bi-journal-text d-block mb-2"></i>No recorded activity yet.</div>
-                    @endforelse
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">History</h2>
+                        </div>
+                    </div>
+                    @if ($auditLogs->isEmpty())
+                        <div class="empty-state py-4"><i class="bi bi-journal-text"></i>No changes recorded yet.</div>
+                    @else
+                        <div class="timeline">
+                            @foreach ($auditLogs as $log)
+                                @include('partials.activity-item', ['log' => $log])
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             @endunless
         </div>
 
-        {{-- Right column: status, lifecycle actions, record info --}}
-        <div class="col-lg-4">
-            <div class="card mb-4">
-                <div class="card-header"><h3 class="card-title">Current status</h3></div>
-                <div class="card-body p-4">
-                    <div class="mb-3">@include('partials.status-badge', ['status' => $asset->status])</div>
-
+        {{-- Right column: where the item is now, what can happen to it, record details --}}
+        <div class="col-xl-4 d-flex flex-column gap-5">
+            <section>
+                <div class="section-head"><h2>Where it is now</h2></div>
+                <ul class="plain-list">
                     @if ($asset->activeLoan)
-                        <div class="d-flex align-items-center gap-3">
-                            <span class="avatar">{{ strtoupper(mb_substr($asset->activeLoan->staff->name, 0, 1)) }}</span>
-                            <div>
-                                <div class="fw-semibold">{{ $asset->activeLoan->staff->name }}</div>
-                                <div class="small text-muted">
-                                    Since {{ $asset->activeLoan->loaned_at->format('j M Y') }}
-                                    @if ($asset->activeLoan->expected_return_date) · due {{ $asset->activeLoan->expected_return_date->format('j M Y') }} @endif
+                        <li>
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <span class="avatar">{{ strtoupper(mb_substr($asset->activeLoan->staff->name, 0, 1)) }}</span>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-ink text-truncate">{{ $asset->activeLoan->staff->name }}</div>
+                                    <div class="x-small text-muted num">Since {{ $asset->activeLoan->loaned_at->format('j M Y') }}</div>
                                 </div>
                             </div>
-                        </div>
+                            @if ($asset->activeLoan->expected_return_date)
+                                <div class="text-end">
+                                    <div class="fw-semibold text-ink num">{{ $asset->activeLoan->expected_return_date->format('j M Y') }}</div>
+                                    <div class="x-small text-muted">Due back</div>
+                                </div>
+                            @endif
+                        </li>
                     @elseif ($asset->status === 'decommissioned')
-                        <div class="small">
-                            <div class="fw-semibold">Decommissioned {{ $asset->decommissioned_at?->format('j M Y') }}</div>
-                            <div class="text-muted">{{ $asset->decommission_reason ?? 'No reason recorded.' }}</div>
-                        </div>
+                        <li class="d-block">
+                            <div class="d-flex justify-content-between gap-3">
+                                @include('partials.status-badge', ['status' => $asset->status])
+                                <span class="small text-muted num">{{ $asset->decommissioned_at?->format('j M Y') }}</span>
+                            </div>
+                            <p class="small text-muted mb-0 mt-2">{{ $asset->decommission_reason ?? 'No reason recorded.' }}</p>
+                        </li>
                     @else
-                        <p class="small text-muted mb-0">In {{ $asset->store->name }}, ready to be assigned.</p>
+                        <li>
+                            <div>
+                                <div class="fw-semibold text-ink">{{ $asset->store->name }}</div>
+                                <div class="x-small text-muted">In store, not assigned to anyone</div>
+                            </div>
+                            @include('partials.status-badge', ['status' => $asset->status])
+                        </li>
                     @endif
-                </div>
-            </div>
+                    @if ($pending)
+                        <li>
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-ink">
+                                    <span class="mono">{{ $asset->store->store_code }} → {{ $pending->toStore->store_code }}</span> transfer
+                                </div>
+                                <div class="x-small text-muted text-truncate">
+                                    Requested by {{ $pending->initiator->name }} · {{ $pending->initiated_at->diffForHumans() }}
+                                </div>
+                            </div>
+                            @include('partials.status-badge', ['status' => 'pending'])
+                        </li>
+                    @endif
+                </ul>
+            </section>
 
-            @unless ($user->isStaff())
-                {{-- Milestone 3 plugs the loan / transfer / decommission workflows in here. --}}
-                <div class="card mb-4">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h3 class="card-title">Lifecycle actions</h3>
-                        <span class="badge-soft badge-soft-secondary">Milestone 3</span>
-                    </div>
-                    <div class="card-body p-4 d-grid gap-2">
-                        <button class="btn btn-light text-start" disabled><i class="bi bi-person-check me-2"></i>Loan to staff</button>
-                        <button class="btn btn-light text-start" disabled><i class="bi bi-arrow-left-right me-2"></i>Transfer to another store</button>
-                        <button class="btn btn-light text-start" disabled><i class="bi bi-archive me-2"></i>Decommission</button>
-                    </div>
-                </div>
-            @endunless
+            @if ($canManage)
+                {{-- Loan / return / transfer / decommission. The server re-checks every rule. --}}
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Lifecycle actions</h2></div>
+                    <div class="card-body d-grid gap-2 lifecycle-actions">
+                        @if ($asset->activeLoan)
+                            <button type="button" class="btn btn-primary justify-content-start" data-bs-toggle="modal" data-bs-target="#returnModal"
+                                    data-action="{{ route('loans.return', $asset->activeLoan) }}"
+                                    data-name="{{ $asset->asset_tag }} from {{ $asset->activeLoan->staff->name }}">
+                                <i class="bi bi-arrow-return-left"></i> Return asset
+                            </button>
+                        @else
+                            <button type="button" class="btn btn-primary justify-content-start" data-bs-toggle="modal" data-bs-target="#lendModal" @disabled(! $isFree)>
+                                <i class="bi bi-person-check"></i> Loan to staff
+                            </button>
+                        @endif
 
-            <div class="card">
-                <div class="card-header"><h3 class="card-title">Record</h3></div>
-                <div class="card-body p-4">
-                    <dl class="detail-grid single">
-                        <div><dt>Created by</dt><dd>{{ $asset->creator?->name ?? 'System' }}</dd></div>
-                        <div><dt>Created</dt><dd>{{ $asset->created_at->format('j M Y, g:i A') }}</dd></div>
-                        <div><dt>Last updated</dt><dd>{{ $asset->updated_at->format('j M Y, g:i A') }}</dd></div>
-                    </dl>
+                        <button type="button" class="btn btn-light justify-content-start" data-bs-toggle="modal" data-bs-target="#transferModal"
+                                @disabled(! $isFree || $destinationStores->isEmpty())>
+                            <i class="bi bi-arrow-left-right"></i> Initiate transfer
+                        </button>
+
+                        @if ($user->isHq())
+                            <button type="button" class="btn btn-light text-danger justify-content-start" data-bs-toggle="modal" data-bs-target="#decommissionModal" @disabled(! $isFree)>
+                                <i class="bi bi-archive"></i> Decommission asset
+                            </button>
+                        @endif
+
+                        @if ($blockedReason)
+                            <p class="form-text mb-0"><i class="bi bi-info-circle"></i> {{ $blockedReason }}</p>
+                        @endif
+                    </div>
                 </div>
-            </div>
+            @endif
+
+            <section>
+                <div class="section-head"><h2>Record</h2></div>
+                <dl class="kv">
+                    <dt>Created by</dt><dd>{{ $asset->creator?->name ?? 'System' }}</dd>
+                    <dt>Created</dt><dd class="num">{{ $asset->created_at->format('j M Y, g:i A') }}</dd>
+                    <dt>Last updated</dt><dd class="num">{{ $asset->updated_at->format('j M Y, g:i A') }}</dd>
+                </dl>
+            </section>
         </div>
     </div>
 
     @can('delete', $asset)
         @include('partials.delete-modal', ['message' => 'The asset will be removed from the inventory. Its audit history is kept.'])
     @endcan
+
+    @if ($canManage)
+        @if ($asset->activeLoan)
+            @include('loans._return-modal')
+        @elseif ($isFree)
+            @include('loans._lend-modal', ['asset' => $asset, 'staff' => $staffOptions])
+        @endif
+
+        @if ($isFree && $destinationStores->isNotEmpty())
+            @include('transfers._transfer-modal', ['asset' => $asset, 'stores' => $destinationStores])
+        @endif
+
+        @if ($user->isHq() && $isFree)
+            {{-- Decommission: HQ only, needs a reason --}}
+            @php $decommissionAgain = $errors->any() && old('_modal') === 'decommissionModal'; @endphp
+            <div class="modal fade" id="decommissionModal" tabindex="-1" aria-labelledby="decommissionModalTitle" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <form method="POST" action="{{ route('assets.decommission', $asset) }}" class="modal-content" novalidate>
+                        @csrf
+                        <input type="hidden" name="_modal" value="decommissionModal">
+                        <div class="modal-body d-flex gap-3">
+                            <span class="modal-icon"><i class="bi bi-archive"></i></span>
+                            <div class="flex-grow-1">
+                                <h2 class="modal-title mb-1" id="decommissionModalTitle">Decommission {{ $asset->asset_tag }}?</h2>
+                                <p class="text-muted mb-3">It stays in the records but can no longer be loaned or transferred. This can't be undone.</p>
+                                <label for="decommission_reason" class="form-label">Reason <span class="req">*</span></label>
+                                <textarea id="decommission_reason" name="decommission_reason" rows="3" maxlength="1000" required
+                                          class="form-control @if ($decommissionAgain) @error('decommission_reason') is-invalid @enderror @endif"
+                                          placeholder="e.g. motherboard failure, beyond economical repair">{{ $decommissionAgain ? old('decommission_reason') : '' }}</textarea>
+                                @if ($decommissionAgain) @error('decommission_reason') <div class="invalid-feedback">{{ $message }}</div> @enderror @endif
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-danger"><i class="bi bi-archive"></i> Decommission</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if ($decommissionAgain)
+                @push('scripts')
+                    <script>bootstrap.Modal.getOrCreateInstance(document.getElementById('decommissionModal')).show();</script>
+                @endpush
+            @endif
+        @endif
+    @endif
 @endsection

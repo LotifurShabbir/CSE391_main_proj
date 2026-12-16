@@ -1,7 +1,6 @@
 @extends('layouts.app')
 
 @section('title', 'Departments')
-@section('page-title', 'Departments')
 
 @php
     // Which modal (if any) to reopen after a validation error: 'create' or 'edit'.
@@ -11,12 +10,21 @@
 @section('content')
     <div class="page-header">
         <div>
-            <h1>Department In Charge</h1>
-            <p class="text-muted mb-0">The dropdown list used on every asset. Only active departments can be chosen for assets.</p>
+            <div class="crumbs">
+                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <span class="current">Departments</span>
+            </div>
+            <h1>Departments</h1>
+            <div class="page-meta">
+                <span class="chip chip-muted num">{{ $departments->count() }} {{ Str::plural('department', $departments->count()) }}</span>
+                <span class="chip chip-muted num">{{ $departments->where('is_active', true)->count() }} active</span>
+            </div>
         </div>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
-            <i class="bi bi-plus-lg me-1"></i> Add Department
-        </button>
+        <div class="page-actions">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
+                <i class="bi bi-plus-lg"></i> Add department
+            </button>
+        </div>
     </div>
 
     <div class="card">
@@ -25,41 +33,42 @@
                 <thead>
                     <tr>
                         <th>Department</th>
-                        <th class="text-center">Assets</th>
+                        <th class="col-num">Assets</th>
                         <th>Status</th>
-                        <th>Added by</th>
-                        <th class="text-end">Actions</th>
+                        <th class="d-none d-md-table-cell">Added by</th>
+                        <th class="col-actions"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($departments as $department)
                         <tr>
-                            <td class="fw-semibold">{{ $department->name }}</td>
-                            <td class="text-center">
-                                <a href="{{ route('assets.index', ['department' => $department->id]) }}" class="text-decoration-none fw-semibold">{{ $department->assets_count }}</a>
+                            <td class="cell-primary">{{ $department->name }}</td>
+                            <td class="col-num">
+                                <a href="{{ route('assets.index', ['department' => $department->id]) }}" class="fw-medium">{{ $department->assets_count }}</a>
                             </td>
                             <td>@include('partials.status-badge', ['status' => $department->is_active ? 'account_active' : 'inactive'])</td>
-                            <td class="small text-muted">{{ $department->creator?->name ?? '—' }}</td>
-                            <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-sm btn-light" title="Edit"
-                                        data-bs-toggle="modal" data-bs-target="#editModal"
-                                        data-id="{{ $department->id }}" data-name="{{ $department->name }}"
-                                        data-action="{{ route('departments.update', $department) }}">
-                                    <i class="bi bi-pencil"></i>
-                                </button>
-                                <form method="POST" action="{{ route('departments.toggle-active', $department) }}" class="d-inline">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="btn btn-sm btn-light {{ $department->is_active ? 'text-danger' : 'text-success' }}"
-                                            title="{{ $department->is_active ? 'Deactivate' : 'Activate' }}">
-                                        <i class="bi bi-{{ $department->is_active ? 'pause-circle' : 'play-circle' }}"></i>
-                                        {{ $department->is_active ? 'Deactivate' : 'Activate' }}
+                            <td class="small text-muted d-none d-md-table-cell">{{ $department->creator?->name ?? '—' }}</td>
+                            <td class="col-actions">
+                                <div class="actions">
+                                    <button type="button" class="btn btn-light btn-icon" title="Rename" aria-label="Rename {{ $department->name }}"
+                                            data-bs-toggle="modal" data-bs-target="#editModal"
+                                            data-id="{{ $department->id }}" data-name="{{ $department->name }}"
+                                            data-action="{{ route('departments.update', $department) }}">
+                                        <i class="bi bi-pencil"></i>
                                     </button>
-                                </form>
+                                    <form method="POST" action="{{ route('departments.toggle-active', $department) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-light btn-sm {{ $department->is_active ? 'text-danger' : 'text-success' }}">
+                                            <i class="bi bi-{{ $department->is_active ? 'pause-circle' : 'play-circle' }}"></i>
+                                            {{ $department->is_active ? 'Deactivate' : 'Activate' }}
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5"><div class="empty-state">No departments yet.</div></td></tr>
+                        <tr><td colspan="5"><div class="empty-state"><i class="bi bi-diagram-3"></i>No departments yet.</div></td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -76,9 +85,9 @@
                     <h5 class="modal-title" id="createModalTitle">Add department</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
-                    <label for="create_name" class="form-label">Department name <span class="text-danger">*</span></label>
-                    <input type="text" id="create_name" name="name" placeholder="e.g. Customer Service"
+                <div class="modal-body">
+                    <label for="create_name" class="form-label">Department name <span class="req">*</span></label>
+                    <input type="text" id="create_name" name="name" placeholder="Customer Service"
                            value="{{ $reopenModal === 'create' ? old('name') : '' }}"
                            class="form-control @if ($reopenModal === 'create') @error('name') is-invalid @enderror @endif" required>
                     @if ($reopenModal === 'create')
@@ -106,8 +115,8 @@
                     <h5 class="modal-title" id="editModalTitle">Rename department</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
-                    <label for="edit_name" class="form-label">Department name <span class="text-danger">*</span></label>
+                <div class="modal-body">
+                    <label for="edit_name" class="form-label">Department name <span class="req">*</span></label>
                     <input type="text" id="edit_name" name="name"
                            value="{{ $reopenModal === 'edit' ? old('name') : '' }}"
                            class="form-control @if ($reopenModal === 'edit') @error('name') is-invalid @enderror @endif" required>

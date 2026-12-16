@@ -7,7 +7,12 @@ use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-/** Demo accounts — all use the password: password123 */
+/**
+ * Six demo accounts — all use the password: password123
+ *
+ * Tables written:
+ *  - users  6 rows: 1 HQ admin, 2 store managers, 3 store staff (1 of them pending approval)
+ */
 class UserSeeder extends Seeder
 {
     public function run(): void
