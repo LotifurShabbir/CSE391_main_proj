@@ -23,8 +23,7 @@ class EnsureUserIsActive
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->with('error', 'Your account has been deactivated, so you have been signed out. '
-                    .'Please contact your Store Manager or HQ.');
+                ->with('error', 'Your account was deactivated. Ask your manager or HQ.');
         }
 
         return $next($request);

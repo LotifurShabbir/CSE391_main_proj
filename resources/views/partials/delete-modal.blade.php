@@ -13,7 +13,7 @@
                 <span class="modal-icon"><i class="bi bi-trash3"></i></span>
                 <div>
                     <h2 class="modal-title mb-1" id="deleteModalTitle">Delete <span data-delete-name></span>?</h2>
-                    <p class="text-muted mb-0">{{ $message ?? 'This action cannot be undone.' }}</p>
+                    <p class="text-muted mb-0">{{ $message ?? 'This can\'t be undone.' }}</p>
                 </div>
             </div>
             <div class="modal-footer">

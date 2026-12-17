@@ -37,8 +37,7 @@ class LoginController extends Controller
 
         if (! $user->is_active) {
             return back()
-                ->with('warning', 'Your account is not active yet. If you registered recently, it is waiting for approval '
-                    .'by your Store Manager or HQ. Otherwise, it has been deactivated — please contact HQ.')
+                ->with('warning', 'Your account is not active yet. Ask your manager or HQ.')
                 ->onlyInput('email');
         }
 
@@ -58,6 +57,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'You have been signed out.');
+        return redirect()->route('login')->with('success', 'Signed out.');
     }
 }

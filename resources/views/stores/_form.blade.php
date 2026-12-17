@@ -6,7 +6,7 @@
         <div class="card">
             <div class="card-body">
                 <section class="form-section">
-                    <h2 class="form-section-title">Store details<small>The code becomes the prefix of every asset tag in this store.</small></h2>
+                    <h2 class="form-section-title">Store details<small>Prefix for this store's tags.</small></h2>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="store_code" class="form-label">Store code <span class="req">*</span></label>
@@ -46,19 +46,18 @@
                 <div class="tag-panel mb-3">
                     <div class="label">Asset tags will look like</div>
                     <div class="value" id="tagExample">{{ ($store->store_code ?: 'XXX') }}-0001</div>
-                    <div class="note">Numbers count up per store and are never reused.</div>
+                    <div class="note">Numbers are never reused.</div>
                 </div>
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1"
                            @checked(old('is_active', $store->is_active))>
                     <label class="form-check-label fw-medium" for="is_active">Store active</label>
                 </div>
-                <div class="form-text">Inactive stores can't receive new assets or staff registrations.</div>
             </div>
         </div>
 
         <div class="d-grid gap-2">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {{ $store->exists ? 'Save changes' : 'Create store' }}</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {{ $store->exists ? 'Save changes' : 'Add store' }}</button>
             <a href="{{ route('stores.index') }}" class="btn btn-light">Cancel</a>
         </div>
     </div>

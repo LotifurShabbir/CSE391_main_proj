@@ -53,7 +53,7 @@ class DepartmentController extends Controller
                 remarks: "Renamed department to {$department->name}");
         }
 
-        return redirect()->route('departments.index')->with('success', 'Department updated.');
+        return redirect()->route('departments.index')->with('success', 'Department saved.');
     }
 
     /** PATCH /departments/{department}/toggle-active — inactive ones disappear from the asset form dropdown. */

@@ -8,13 +8,13 @@
         {{-- Photo panel: brand + a short caption, nothing else --}}
         <aside class="auth-visual">
             <a href="{{ route('login') }}" class="brand">
-                <span class="brand-mark" aria-hidden="true"></span>
+                @include('partials.brand-mark')
                 <span class="brand-name">{{ config('app.name') }}</span>
             </a>
-            <div class="auth-caption" aria-hidden="true">
+            <!-- <div class="auth-caption" aria-hidden="true">
                 <div class="label">Internal · Head office + branch stores</div>
                 <div class="line">Inventory &amp; asset register</div>
-            </div>
+            </div> -->
         </aside>
 
         <div class="auth-side">
@@ -34,9 +34,9 @@
                 </div>
             </main>
 
-            <footer class="auth-foot">
-                Access problems? Contact your store manager.
-            </footer>
+            <!-- <footer class="auth-foot">
+                Can't sign in? Ask your manager.
+            </footer> -->
         </div>
     </div>
 

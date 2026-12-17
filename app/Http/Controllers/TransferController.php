@@ -62,8 +62,8 @@ class TransferController extends Controller
             ->map(fn (AssetTransfer $transfer) => [
                 $transfer->asset->asset_tag,
                 $transfer->asset->equipment_name,
-                $transfer->fromStore->store_code.' — '.$transfer->fromStore->name,
-                $transfer->toStore->store_code.' — '.$transfer->toStore->name,
+                $transfer->fromStore->store_code.' · '.$transfer->fromStore->name,
+                $transfer->toStore->store_code.' · '.$transfer->toStore->name,
                 ucfirst($transfer->status),
                 $transfer->initiator->name,
                 $transfer->initiated_at?->format('Y-m-d H:i:s'),
@@ -104,16 +104,16 @@ class TransferController extends Controller
             return $transfer;
         });
 
-        return back()->with('success', "Transfer of {$transfer->asset->asset_tag} to {$transfer->toStore->name} sent for approval.");
+        return back()->with('success', "Transfer sent. {$transfer->toStore->store_code} needs to accept it.");
     }
 
     /** POST /transfers/{transfer}/accept — step 2: the asset joins the receiving store, tag unchanged. */
     public function accept(Request $request, AssetTransfer $transfer): RedirectResponse
     {
-        abort_unless($transfer->canBeReviewedBy($request->user()), 403, 'Only head office or the receiving store\'s manager can accept this transfer.');
+        abort_unless($transfer->canBeReviewedBy($request->user()), 403, 'Only HQ or the receiving manager can accept this.');
 
         if ($transfer->status !== AssetTransfer::STATUS_PENDING) {
-            return back()->with('error', 'This transfer has already been '.$transfer->status.'.');
+            return back()->with('error', 'Already '.$transfer->status.'.');
         }
 
         DB::transaction(function () use ($request, $transfer) {
@@ -132,7 +132,7 @@ class TransferController extends Controller
                 remarks: "{$transfer->asset->asset_tag} moved {$transfer->fromStore->store_code} → {$transfer->toStore->store_code}");
         });
 
-        return back()->with('success', "{$transfer->asset->asset_tag} is now registered to {$transfer->toStore->name}.");
+        return back()->with('success', "Transfer accepted. {$transfer->asset->asset_tag} is now at {$transfer->toStore->store_code}.");
     }
 
     /** Role scope + status filter + search, shared by index() and export(). */
@@ -153,10 +153,10 @@ class TransferController extends Controller
     /** POST /transfers/{transfer}/reject — step 2: nothing moves. */
     public function reject(Request $request, AssetTransfer $transfer): RedirectResponse
     {
-        abort_unless($transfer->canBeReviewedBy($request->user()), 403, 'Only head office or the receiving store\'s manager can reject this transfer.');
+        abort_unless($transfer->canBeReviewedBy($request->user()), 403, 'Only HQ or the receiving manager can reject this.');
 
         if ($transfer->status !== AssetTransfer::STATUS_PENDING) {
-            return back()->with('error', 'This transfer has already been '.$transfer->status.'.');
+            return back()->with('error', 'Already '.$transfer->status.'.');
         }
 
         $transfer->update([
@@ -169,6 +169,6 @@ class TransferController extends Controller
             new: ['status' => AssetTransfer::STATUS_REJECTED],
             remarks: "Transfer of {$transfer->asset->asset_tag} to {$transfer->toStore->store_code} rejected");
 
-        return back()->with('success', "Transfer of {$transfer->asset->asset_tag} rejected. It stays in {$transfer->fromStore->name}.");
+        return back()->with('success', "Transfer rejected. {$transfer->asset->asset_tag} stays at {$transfer->fromStore->store_code}.");
     }
 }

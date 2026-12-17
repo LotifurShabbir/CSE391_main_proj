@@ -131,7 +131,7 @@ class BulkImportService
 
                 AuditLogger::log('asset.imported', asset: $asset,
                     new: Arr::only($asset->getAttributes(), Asset::DETAIL_FIELDS),
-                    remarks: "Imported {$asset->asset_tag} — {$asset->equipment_name} (bulk import)",
+                    remarks: "Imported {$asset->asset_tag} ({$asset->equipment_name})",
                     actor: $actor);
             }
         });
@@ -218,7 +218,7 @@ class BulkImportService
                 AuditLogger::log('user.imported',
                     storeId: $user->store_id,
                     new: $user->only(['name', 'email', 'employee_code', 'role_id', 'store_id', 'is_active']),
-                    remarks: "Imported user {$user->email} ({$roleName}) (bulk import)",
+                    remarks: "Imported user {$user->email} ({$roleName})",
                     actor: $actor);
             }
         });
@@ -275,7 +275,7 @@ class BulkImportService
 
         if ($row['role_code'] === Role::HQ_ADMIN) {
             if ($code !== '') {
-                $messages[] = 'HQ admin accounts do not belong to a store — leave store_code empty.';
+                $messages[] = 'HQ admins have no store. Leave store_code empty.';
             }
 
             return null;

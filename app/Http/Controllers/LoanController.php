@@ -57,7 +57,7 @@ class LoanController extends Controller
             ->map(fn (AssetLoan $loan) => [
                 $loan->asset->asset_tag,
                 $loan->asset->equipment_name,
-                $loan->store->store_code.' — '.$loan->store->name,
+                $loan->store->store_code.' · '.$loan->store->name,
                 $loan->staff->name,
                 $loan->staff->email,
                 $loan->assigner->name,
@@ -113,7 +113,7 @@ class LoanController extends Controller
     public function return(ReturnLoanRequest $request, AssetLoan $loan): RedirectResponse
     {
         if ($loan->status !== AssetLoan::STATUS_ACTIVE) {
-            return back()->with('error', "This loan of {$loan->asset->asset_tag} was already returned.");
+            return back()->with('error', 'Already returned.');
         }
 
         DB::transaction(function () use ($request, $loan) {

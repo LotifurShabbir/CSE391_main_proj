@@ -6,7 +6,7 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <a href="{{ route('users.index') }}">{{ auth()->user()->isHq() ? 'Users' : 'Staff' }}</a><span class="sep">/</span>
                 <span class="current">{{ $user->name }}</span>
             </div>

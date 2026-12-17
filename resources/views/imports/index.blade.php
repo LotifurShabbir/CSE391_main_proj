@@ -6,8 +6,8 @@
     // name => [required?, help text]
     $assetColumns = [
         'equipment_name' => [true, 'e.g. Dell Latitude 5440 Laptop'],
-        'department_name' => [true, 'An active department (case doesn\'t matter)'],
-        'store_code' => [$user->isHq(), $user->isHq() ? 'Store the asset belongs to' : 'Ignored — always '.$user->store->store_code],
+        'department_name' => [true, 'An active department'],
+        'store_code' => [$user->isHq(), $user->isHq() ? 'Store code, e.g. DHK' : 'Ignored, always '.$user->store->store_code],
         'serial_number' => [false, ''],
         'model_number' => [false, ''],
         'manufacturer' => [false, ''],
@@ -18,38 +18,32 @@
 
     $userColumns = [
         'name' => [true, ''],
-        'email' => [true, 'Must be new, and only once in the file'],
+        'email' => [true, 'New, once per file'],
         'employee_code' => [false, ''],
         'role_code' => [false, $user->isHq() ? 'hq_admin, store_manager or store_staff (default)' : 'store_staff only (default)'],
-        'store_code' => [false, $user->isHq() ? 'Required for managers and staff; empty for hq_admin' : 'Empty or '.$user->store->store_code],
-        'password' => [false, 'At least 8 characters; default password123'],
+        'store_code' => [false, $user->isHq() ? 'Needed for managers and staff' : 'Empty or '.$user->store->store_code],
+        'password' => [false, '8+ characters, default password123'],
         'is_active' => [false, '1 or 0; default 1'],
     ];
 
     $sections = [
-        'assets' => ['Assets', 'bi-box-seam', $assetColumns, 'Asset tags are generated for each store. Don\'t include an asset_tag column.'],
-        'users' => ['Users', 'bi-people', $userColumns, $user->isHq() ? 'Passwords are stored hashed.' : 'You can add store staff to '.$user->store->store_code.' only. Passwords are stored hashed.'],
+        'assets' => ['Assets', 'bi-box-seam', $assetColumns],
+        'users' => ['Users', 'bi-people', $userColumns],
     ];
 @endphp
 
-@section('title', 'Import & export')
+@section('title', 'Import / export')
 
 @section('content')
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
-                <span class="current">Import &amp; export</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
+                <span class="current">Import / export</span>
             </div>
-            <h1>Import &amp; export</h1>
+            <h1>Import / export</h1>
             <div class="page-meta">
-                @if ($user->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores</span>
-                @else
-                    <span class="chip"><span class="mono">{{ $user->store->store_code }}</span>{{ $user->store->name }}</span>
-                @endif
                 <span class="chip chip-muted">.csv or .xlsx · up to {{ number_format(\App\Services\BulkImportService::MAX_ROWS) }} rows · 2 MB</span>
-                <span class="chip chip-muted">All or nothing</span>
             </div>
         </div>
     </div>
@@ -82,12 +76,12 @@
                     </tbody>
                 </table>
             </div>
-            <div class="card-footer x-small text-muted">Row numbers match your spreadsheet: the header is row 1. Fix the rows and upload the whole file again.</div>
+            <div class="card-footer x-small text-muted">Header is row 1. Fix the rows and upload again.</div>
         </div>
     @endif
 
     <div class="row g-4">
-        @foreach ($sections as $type => [$label, $icon, $columns, $note])
+        @foreach ($sections as $type => [$label, $icon, $columns])
             <div class="col-xl-6">
                 <div class="card h-100">
                     <div class="card-header">
@@ -107,8 +101,6 @@
                             </div>
                             @error('file', $type)
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
-                            @else
-                                <div class="form-text">{{ $note }}</div>
                             @enderror
                         </form>
 
@@ -152,13 +144,12 @@
     <div class="card mt-4">
         <div class="card-header">
             <h2 class="card-title"><i class="bi bi-download"></i> Exports</h2>
-            <span class="x-small text-muted">CSV · opens in Excel · uses the filters on each page</span>
         </div>
         <div class="card-body d-flex flex-wrap gap-2">
             <a href="{{ route('assets.export') }}" class="btn btn-light"><i class="bi bi-box-seam"></i> Assets</a>
             <a href="{{ route('loans.export') }}" class="btn btn-light"><i class="bi bi-arrow-left-right"></i> Loans</a>
             <a href="{{ route('transfers.export') }}" class="btn btn-light"><i class="bi bi-truck"></i> Transfers</a>
-            <a href="{{ route('audit-logs.export') }}" class="btn btn-light"><i class="bi bi-journal-text"></i> Audit log</a>
+            <a href="{{ route('audit-logs.export') }}" class="btn btn-light"><i class="bi bi-journal-text"></i> Activity</a>
         </div>
     </div>
 @endsection

@@ -9,16 +9,16 @@
 
     // Module tabs: [label, route name, count, count tone]. Each role only gets the modules it can open.
     $tabs = array_filter([
-        ['Overview', 'dashboard', null, null],
+        ['Home', 'dashboard', null, null],
         [$user->isStaff() ? 'My assets' : 'Assets', 'assets.index', Asset::visibleTo($user)->count(), null],
         [$user->isStaff() ? 'My loans' : 'Loans', 'loans.index', null, null],
         $canManage ? ['Transfers', 'transfers.index', AssetTransfer::awaitingReviewBy($user)->count() ?: null, 'warn'] : null,
-        $canManage ? ['Audit log', 'audit-logs.index', null, null] : null,
+        $canManage ? ['Activity', 'audit-logs.index', null, null] : null,
         $user->isHq() ? ['Stores', 'stores.index', null, null] : null,
         $user->isManager() ? ['My store', 'stores.mine', null, null] : null,
         $user->isHq() ? ['Departments', 'departments.index', null, null] : null,
         $canManage ? ['Users', 'users.index', User::visibleTo($user)->where('is_active', false)->count() ?: null, 'warn'] : null,
-        $canManage ? ['Import / Export', 'imports.index', null, null] : null,
+        $canManage ? ['Import / export', 'imports.index', null, null] : null,
     ]);
 @endphp
 
@@ -26,17 +26,19 @@
     {{-- Tier 1: utility bar --}}
     <div class="utility-bar">
         <div class="utility-inner">
-            <a href="{{ route('dashboard') }}" class="brand" aria-label="{{ config('app.name') }} — overview">
-                <span class="brand-mark" aria-hidden="true"></span>
+            <a href="{{ route('dashboard') }}" class="brand" aria-label="{{ config('app.name') }} home">
+                @include('partials.brand-mark')
                 <span class="brand-name d-none d-xl-inline">{{ config('app.name') }}</span>
             </a>
 
-            {{-- Which branch this account works in --}}
-            <span class="branch-badge" title="{{ $user->role->role_name }}">
+            {{-- Which branch this account works in, as a flat breadcrumb --}}
+            <span class="scope-sep" aria-hidden="true">/</span>
+            <span class="scope" title="{{ $user->role->role_name }}">
                 @if ($user->isHq())
-                    <span class="code">HQ</span><span class="label">All stores · HQ</span>
+                    <span class="scope-name">All branches</span><span class="scope-code">HQ</span>
                 @else
-                    <span class="code">{{ $user->store?->store_code ?? '—' }}</span><span class="label">{{ $user->store?->name ?? 'No store assigned' }}</span>
+                    <span class="scope-name">{{ $user->store?->name ?? 'No store assigned' }}</span>
+                    @if ($user->store)<span class="scope-code">{{ $user->store->store_code }}</span>@endif
                 @endif
             </span>
 
@@ -44,8 +46,8 @@
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input type="search" name="search" data-quick-search
                        value="{{ request()->routeIs('assets.index') ? request('search') : '' }}"
-                       placeholder="Search by tag, serial, or equipment..." aria-label="Search by tag, serial, or equipment">
-                <kbd aria-hidden="true">/</kbd>
+                       placeholder="Search by equipment name" aria-label="Search by tag, serial, or equipment">
+
             </form>
 
             <div class="utility-actions">
@@ -73,7 +75,7 @@
                         <div class="dropdown-divider"></div>
                         <form method="POST" action="{{ route('logout') }}" class="m-0">
                             @csrf
-                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Log out</button>
+                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Sign out</button>
                         </form>
                     </div>
                 </div>

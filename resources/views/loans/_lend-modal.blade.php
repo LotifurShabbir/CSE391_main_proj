@@ -29,7 +29,7 @@
                     @if ($asset)
                         <input type="hidden" name="asset_id" value="{{ $asset->id }}" data-store="{{ $asset->store_id }}" id="lend_asset">
                         <div class="form-control d-flex align-items-center gap-2" aria-readonly="true">
-                            <span class="asset-tag">{{ $asset->asset_tag }}</span>
+                            @include('partials.asset-tag', ['tag' => $asset->asset_tag])
                             <span class="text-truncate">{{ $asset->equipment_name }}</span>
                         </div>
                     @else
@@ -37,12 +37,12 @@
                             <option value="" disabled @selected(! old('asset_id'))>Choose an available asset</option>
                             @foreach ($assets as $option)
                                 <option value="{{ $option->id }}" data-store="{{ $option->store_id }}" @selected($isOpenAgain && old('asset_id') == $option->id)>
-                                    {{ $option->asset_tag }} — {{ $option->equipment_name }}
+                                    {{ $option->asset_tag }} · {{ $option->equipment_name }}
                                 </option>
                             @endforeach
                         </select>
                         @if ($assets->isEmpty())
-                            <div class="form-text">No asset is free to lend right now.</div>
+                            <div class="form-text">No free assets.</div>
                         @endif
                     @endif
                 </div>
@@ -50,7 +50,7 @@
                 <div class="mb-3">
                     <label for="lend_staff" class="form-label">Staff member <span class="req">*</span></label>
                     <select id="lend_staff" name="staff_user_id" class="form-select @if ($isOpenAgain) @error('staff_user_id') is-invalid @enderror @endif" required>
-                        <option value="" disabled @selected(! old('staff_user_id'))>Choose who receives it</option>
+                        <option value="" disabled @selected(! old('staff_user_id'))>Choose staff</option>
                         @foreach ($staff as $member)
                             <option value="{{ $member->id }}" data-store="{{ $member->store_id }}" @selected($isOpenAgain && old('staff_user_id') == $member->id)>
                                 {{ $member->name }}{{ $member->employee_code ? ' · '.$member->employee_code : '' }}
@@ -58,7 +58,7 @@
                         @endforeach
                     </select>
                     @if ($isOpenAgain) @error('staff_user_id') <div class="invalid-feedback">{{ $message }}</div> @enderror @endif
-                    <div class="form-text" data-no-staff @if ($staff->isNotEmpty()) hidden @endif>This store has no active staff accounts.</div>
+                    <div class="form-text" data-no-staff @if ($staff->isNotEmpty()) hidden @endif>No active staff here.</div>
                 </div>
 
                 <div class="row g-3">

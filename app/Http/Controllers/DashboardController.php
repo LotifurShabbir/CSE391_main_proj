@@ -19,7 +19,7 @@ class DashboardController extends Controller
     private const STATUS_SERIES = [
         [Asset::STATUS_AVAILABLE, 'Available', '--ok-dot'],
         [Asset::STATUS_ON_LOAN, 'On loan', '--warn-dot'],
-        [Asset::STATUS_DECOMMISSIONED, 'Decommissioned', '--bad-dot'],
+        [Asset::STATUS_DECOMMISSIONED, 'Retired', '--bad-dot'],
     ];
 
     /** Colour tokens for categorical charts (defined for both themes in app.css). */
@@ -71,7 +71,7 @@ class DashboardController extends Controller
             ? $user->activeLoans()->with('asset.department')->latest('loaned_at')->get()
             : collect();
 
-        $recentActivity = AuditLog::visibleTo($user)->with('user', 'asset')->latest('id')->take(14)->get();
+        $recentActivity = AuditLog::visibleTo($user)->with('user', 'asset')->latest('id')->take(7)->get();
 
         $branchCount = $user->isHq() ? Store::count() : 0;
 
@@ -96,19 +96,19 @@ class DashboardController extends Controller
         return [
             [
                 'label' => 'Total assets', 'value' => $total, 'tone' => 'brand', 'icon' => 'box-seam',
-                'note' => $user->isHq() ? 'Across '.Store::count().' branches' : 'Registered to '.$user->store->store_code,
+                'note' => $user->isHq() ? Store::count().' branches' : $user->store->store_code.' only',
             ],
             [
                 'label' => 'Available', 'value' => $count(Asset::STATUS_AVAILABLE), 'tone' => 'ok', 'icon' => 'check2-circle',
-                'note' => $share($count(Asset::STATUS_AVAILABLE)).' ready to assign',
+                'note' => $share($count(Asset::STATUS_AVAILABLE)).' free',
             ],
             [
                 'label' => 'On loan', 'value' => $count(Asset::STATUS_ON_LOAN), 'tone' => 'warn', 'icon' => 'person-check',
-                'note' => $share($count(Asset::STATUS_ON_LOAN)).' assigned to staff',
+                'note' => $share($count(Asset::STATUS_ON_LOAN)).' with staff',
             ],
             [
-                'label' => 'Decommissioned', 'value' => $count(Asset::STATUS_DECOMMISSIONED), 'tone' => 'bad', 'icon' => 'archive',
-                'note' => $share($count(Asset::STATUS_DECOMMISSIONED)).' retired',
+                'label' => 'Retired', 'value' => $count(Asset::STATUS_DECOMMISSIONED), 'tone' => 'bad', 'icon' => 'archive',
+                'note' => $share($count(Asset::STATUS_DECOMMISSIONED)).' of stock',
             ],
         ];
     }
@@ -126,9 +126,9 @@ class DashboardController extends Controller
         $returned = $user->loans()->where('status', AssetLoan::STATUS_RETURNED)->count();
 
         return [
-            ['label' => 'Assets with me', 'value' => $withMe, 'tone' => 'warn', 'icon' => 'person-check', 'note' => 'Currently on loan to you'],
+            ['label' => 'Assets with me', 'value' => $withMe, 'tone' => 'warn', 'icon' => 'person-check', 'note' => 'On loan to you'],
             ['label' => 'Overdue', 'value' => $overdue, 'tone' => 'bad', 'icon' => 'alarm', 'note' => $overdue > 0 ? 'Return these first' : 'Nothing overdue'],
-            ['label' => 'Loans to date', 'value' => $allLoans, 'tone' => 'brand', 'icon' => 'clock-history', 'note' => 'Since your account opened'],
+            ['label' => 'Loans to date', 'value' => $allLoans, 'tone' => 'brand', 'icon' => 'clock-history', 'note' => 'All time'],
             [
                 'label' => 'Returned', 'value' => $returned, 'tone' => 'ok', 'icon' => 'arrow-return-left',
                 'note' => $allLoans > 0 ? round($returned / $allLoans * 100).'% of all loans' : 'No loans yet',

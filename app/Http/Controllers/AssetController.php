@@ -92,10 +92,10 @@ class AssetController extends Controller
 
         AuditLogger::log('asset.created', asset: $asset,
             new: Arr::only($asset->getAttributes(), Asset::DETAIL_FIELDS),
-            remarks: "Created {$asset->asset_tag} — {$asset->equipment_name}");
+            remarks: "Created {$asset->asset_tag} ({$asset->equipment_name})");
 
         return redirect()->route('assets.show', $asset)
-            ->with('success', "Asset created with tag {$asset->asset_tag}.");
+            ->with('success', "Asset added as {$asset->asset_tag}.");
     }
 
     /** GET /assets/{asset} */
@@ -142,7 +142,7 @@ class AssetController extends Controller
                 remarks: 'Changed: '.implode(', ', array_keys($new)));
         }
 
-        return redirect()->route('assets.show', $asset)->with('success', "Asset {$asset->asset_tag} updated.");
+        return redirect()->route('assets.show', $asset)->with('success', 'Asset saved.');
     }
 
     /** DELETE /assets/{asset} — HQ only; a soft delete, so history is kept. */
@@ -151,20 +151,20 @@ class AssetController extends Controller
         Gate::authorize('delete', $asset);
 
         if ($asset->status === Asset::STATUS_ON_LOAN) {
-            return back()->with('error', "{$asset->asset_tag} is currently on loan. It must be returned before it can be deleted.");
+            return back()->with('error', "{$asset->asset_tag} is on loan. Return it first.");
         }
 
         if ($asset->pendingTransfer()->exists()) {
-            return back()->with('error', "{$asset->asset_tag} has a pending transfer. Accept or reject it before deleting the asset.");
+            return back()->with('error', "{$asset->asset_tag} has a pending transfer. Settle it first.");
         }
 
         AuditLogger::log('asset.deleted', asset: $asset,
             old: Arr::only($asset->getAttributes(), Asset::DETAIL_FIELDS),
-            remarks: "Deleted {$asset->asset_tag} — {$asset->equipment_name}");
+            remarks: "Deleted {$asset->asset_tag} ({$asset->equipment_name})");
 
         $asset->delete();
 
-        return redirect()->route('assets.index')->with('success', "Asset {$asset->asset_tag} deleted.");
+        return redirect()->route('assets.index')->with('success', "{$asset->asset_tag} deleted.");
     }
 
     /** POST /assets/{asset}/decommission — HQ only (route middleware). The record is kept, marked as retired. */
@@ -175,8 +175,8 @@ class AssetController extends Controller
         ], [], ['decommission_reason' => 'reason']);
 
         $blocker = match (true) {
-            $asset->status === Asset::STATUS_DECOMMISSIONED => "{$asset->asset_tag} is already decommissioned.",
-            $asset->status === Asset::STATUS_ON_LOAN => "{$asset->asset_tag} is on loan. It must be returned before it can be decommissioned.",
+            $asset->status === Asset::STATUS_DECOMMISSIONED => "{$asset->asset_tag} is already retired.",
+            $asset->status === Asset::STATUS_ON_LOAN => "{$asset->asset_tag} is on loan. Return it first.",
             $asset->pendingTransfer()->exists() => "{$asset->asset_tag} has a pending transfer. Accept or reject it first.",
             default => null,
         };
@@ -195,9 +195,9 @@ class AssetController extends Controller
         AuditLogger::log('asset.decommissioned', asset: $asset,
             old: ['status' => $oldStatus],
             new: ['status' => Asset::STATUS_DECOMMISSIONED, 'decommission_reason' => $asset->decommission_reason],
-            remarks: "Decommissioned {$asset->asset_tag}: {$asset->decommission_reason}");
+            remarks: "Retired {$asset->asset_tag}: {$asset->decommission_reason}");
 
-        return redirect()->route('assets.show', $asset)->with('success', "{$asset->asset_tag} decommissioned.");
+        return redirect()->route('assets.show', $asset)->with('success', "{$asset->asset_tag} retired.");
     }
 
     /**

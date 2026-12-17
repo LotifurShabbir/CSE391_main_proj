@@ -38,8 +38,8 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'store_code.alpha' => 'The store code may only contain letters (e.g. DHK).',
-            'store_code.in' => 'The store code cannot change once the store has assets — it is part of their asset tags.',
+            'store_code.alpha' => 'Letters only, e.g. DHK.',
+            'store_code.in' => 'Locked: this store already has assets.',
         ];
     }
 }

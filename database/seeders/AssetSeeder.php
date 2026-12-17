@@ -100,7 +100,7 @@ class AssetSeeder extends Seeder
 
                 AuditLogger::log('asset.created', asset: $asset, actor: $creator,
                     new: Arr::only($asset->getAttributes(), Asset::DETAIL_FIELDS),
-                    remarks: "Created {$asset->asset_tag} — {$asset->equipment_name}");
+                    remarks: "Created {$asset->asset_tag} ({$asset->equipment_name})");
             }
         }
 
@@ -121,6 +121,6 @@ class AssetSeeder extends Seeder
         AuditLogger::log('asset.decommissioned', asset: $asset, actor: $hq,
             old: ['status' => Asset::STATUS_AVAILABLE],
             new: ['status' => Asset::STATUS_DECOMMISSIONED],
-            remarks: "Decommissioned {$asset->asset_tag}: {$reason}");
+            remarks: "Retired {$asset->asset_tag}: {$reason}");
     }
 }

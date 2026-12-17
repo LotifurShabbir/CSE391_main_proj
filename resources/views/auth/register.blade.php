@@ -9,7 +9,7 @@
 
 @section('content')
     <h1>Request access</h1>
-    <p class="intro">Store staff account · approved by your manager</p>
+    <p class="intro">Staff account. Your manager approves it.</p>
 
     <form method="POST" action="{{ route('register') }}" novalidate>
         @csrf
@@ -39,9 +39,9 @@
             <div class="col-12">
                 <label for="store_id" class="form-label">Store <span class="req">*</span></label>
                 <select id="store_id" name="store_id" class="form-select @error('store_id') is-invalid @enderror" required>
-                    <option value="" disabled @selected(! old('store_id'))>Select the store you work at</option>
+                    <option value="" disabled @selected(! old('store_id'))>Choose your store</option>
                     @foreach ($stores as $store)
-                        <option value="{{ $store->id }}" @selected(old('store_id') == $store->id)>{{ $store->store_code }} — {{ $store->name }}</option>
+                        <option value="{{ $store->id }}" @selected(old('store_id') == $store->id)>{{ $store->store_code }} · {{ $store->name }}</option>
                     @endforeach
                 </select>
                 @error('store_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -66,7 +66,7 @@
         </div>
 
         <button type="submit" class="btn btn-primary w-100 py-2 mt-4">Submit request</button>
-        <p class="form-text text-center mt-2 mb-0">Sign-in opens once the request is approved.</p>
+        <p class="form-text text-center mt-2 mb-0">You can sign in once approved.</p>
     </form>
 
 @endsection

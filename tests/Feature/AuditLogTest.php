@@ -66,6 +66,19 @@ class AuditLogTest extends TestCase
                 && $logs->getCollection()->every(fn (AuditLog $log) => $log->action_type === 'asset.created'));
     }
 
+    public function test_actions_show_readable_labels_but_filter_on_the_raw_type(): void
+    {
+        $this->assertSame(['label' => 'Asset loaned', 'tone' => 'warn'], AuditLog::describeAction('loan.created'));
+        $this->assertSame(['label' => 'Stock count done', 'tone' => 'muted'], AuditLog::describeAction('stock.count_done'));
+
+        $this->actingAs($this->user('hq@inventory.test'))
+            ->get('/audit-logs')
+            ->assertOk()
+            ->assertSee('Asset loaned')
+            ->assertSee('<option value="loan.created"', false)
+            ->assertDontSee('<code class="action-code">loan.created</code>', false);
+    }
+
     public function test_staff_get_403(): void
     {
         $staff = $this->user('staff.dhk@inventory.test');

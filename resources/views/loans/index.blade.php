@@ -12,21 +12,13 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">{{ $pageTitle }}</span>
             </div>
             <h1>{{ $pageTitle }}</h1>
-            <div class="page-meta">
-                @if ($user->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores</span>
-                @elseif ($user->isManager())
-                    <span class="chip"><span class="mono">{{ $user->store->store_code }}</span>{{ $user->store->name }}</span>
-                @endif
-                <span class="chip chip-muted num">{{ $activeCount }} on loan</span>
-                @if ($overdueCount > 0)
-                    <span class="status status-bad num">{{ $overdueCount }} overdue</span>
-                @endif
-            </div>
+            @if ($overdueCount > 0)
+                <div class="page-meta"><span class="status status-bad num">{{ $overdueCount }} overdue</span></div>
+            @endif
         </div>
         @unless ($user->isStaff())
             <div class="page-actions">
@@ -75,7 +67,7 @@
         @if ($loans->isEmpty())
             <div class="empty-state">
                 <i class="bi bi-person-check"></i>
-                {{ $hasFilters ? 'No loans match your filters.' : ($user->isStaff() ? 'Nothing has been loaned to you yet.' : 'No loans yet.') }}
+                {{ $hasFilters ? 'No records found.' : ($user->isStaff() ? 'Nothing on loan to you.' : 'No loans yet.') }}
             </div>
         @else
             <div class="table-responsive">
@@ -102,17 +94,16 @@
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
                                         @if ($canOpenAsset && ! $loan->asset->trashed())
-                                            <a href="{{ route('assets.show', $loan->asset) }}"><span class="asset-tag">{{ $loan->asset->asset_tag }}</span></a>
+                                            @include('partials.asset-tag', ['tag' => $loan->asset->asset_tag, 'href' => route('assets.show', $loan->asset)])
                                         @else
-                                            <span class="asset-tag">{{ $loan->asset->asset_tag }}</span>
+                                            @include('partials.asset-tag', ['tag' => $loan->asset->asset_tag])
                                         @endif
                                         <span class="cell-primary text-truncate">{{ $loan->asset->equipment_name }}</span>
                                     </div>
                                 </td>
                                 @unless ($user->isStaff())
                                     <td>
-                                        <div class="fw-medium text-ink text-nowrap">{{ $loan->staff->name }}</div>
-                                        <div class="cell-sub">by {{ $loan->assigner->name }}</div>
+                                        <span class="fw-medium text-ink text-nowrap">{{ $loan->staff->name }}</span>
                                     </td>
                                 @endunless
                                 @if ($user->isHq()) <td class="d-none d-lg-table-cell"><span class="store-code">{{ $loan->store->store_code }}</span></td> @endif
@@ -120,15 +111,13 @@
                                 <td class="num text-nowrap d-none d-sm-table-cell">
                                     @if ($loan->expected_return_date)
                                         <span class="{{ $loan->isOverdue() ? 'text-danger fw-semibold' : '' }}">{{ $loan->expected_return_date->format('j M Y') }}</span>
-                                        @if ($loan->isOverdue()) <div class="x-small text-danger">Overdue</div> @endif
                                     @else
                                         <span class="text-faint">—</span>
                                     @endif
                                 </td>
                                 <td class="num text-nowrap d-none d-xl-table-cell">
                                     @if ($loan->returned_at)
-                                        {{ $loan->returned_at->format('j M Y') }}
-                                        <div class="cell-sub">{{ $loan->return_condition ?? '—' }}</div>
+                                        <span title="{{ $loan->return_condition }}">{{ $loan->returned_at->format('j M Y') }}</span>
                                     @else
                                         <span class="text-faint">—</span>
                                     @endif

@@ -6,14 +6,10 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">Stores</span>
             </div>
             <h1>Stores</h1>
-            <div class="page-meta">
-                <span class="chip chip-muted num">{{ $stores->count() }} {{ Str::plural('branch', $stores->count()) }}</span>
-                <span class="chip chip-muted num">{{ $stores->where('is_active', true)->count() }} active</span>
-            </div>
         </div>
         <div class="page-actions">
             <a href="{{ route('stores.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add store</a>
@@ -48,7 +44,7 @@
                             <td class="col-num">
                                 <a href="{{ route('assets.index', ['store' => $store->id]) }}" class="fw-medium">{{ $store->assets_count }}</a>
                             </td>
-                            <td class="d-none d-sm-table-cell"><span class="asset-tag">{{ App\Services\AssetTagGenerator::preview($store) }}</span></td>
+                            <td class="d-none d-sm-table-cell">@include('partials.asset-tag', ['tag' => App\Services\AssetTagGenerator::preview($store)])</td>
                             <td>@include('partials.status-badge', ['status' => $store->is_active ? 'account_active' : 'inactive'])</td>
                             <td class="col-actions">
                                 <div class="actions">
@@ -73,7 +69,7 @@
                                     @else
                                         {{-- Disabled buttons ignore hover, so the tooltip sits on a wrapper --}}
                                         <span class="d-inline-flex" tabindex="0" data-bs-toggle="tooltip"
-                                              data-bs-title="In use — deactivate instead">
+                                              data-bs-title="In use. Deactivate instead.">
                                             <button type="button" class="btn btn-light btn-icon" disabled aria-label="{{ $store->name }} is in use and can't be deleted">
                                                 <i class="bi bi-trash3"></i>
                                             </button>
@@ -90,5 +86,5 @@
         </div>
     </div>
 
-    @include('partials.delete-modal', ['message' => 'This empty store will be removed permanently.'])
+    @include('partials.delete-modal', ['message' => 'This can\'t be undone.'])
 @endsection

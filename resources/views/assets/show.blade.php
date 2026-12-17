@@ -18,14 +18,14 @@
     $pending = $asset->pendingTransfer;
     $isFree = $asset->status === 'available' && ! $pending;
     $blockedReason = match (true) {
-        $asset->status === 'decommissioned' => 'Decommissioned assets are kept for the record only.',
-        $asset->status === 'on_loan' => 'On loan: it must be returned first.',
+        $asset->status === 'decommissioned' => 'Retired. Kept for the record.',
+        $asset->status === 'on_loan' => 'On loan. Return it first.',
         (bool) $pending => 'A transfer to '.$pending->toStore->store_code.' is waiting for approval.',
         default => null,
     };
     $assignment = [
         'Department in charge' => $asset->department->name.($asset->department->is_active ? '' : ' (inactive)'),
-        'Store' => $asset->store->store_code.' — '.$asset->store->name,
+        'Store' => $asset->store->store_code.' · '.$asset->store->name,
     ];
 @endphp
 
@@ -35,13 +35,13 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <a href="{{ route('assets.index') }}">{{ $user->isStaff() ? 'My assets' : 'Assets' }}</a><span class="sep">/</span>
-                <span class="current mono">{{ $asset->asset_tag }}</span>
+                <span class="current">@include('partials.asset-tag', ['tag' => $asset->asset_tag])</span>
             </div>
             <h1>{{ $asset->equipment_name }}</h1>
             <div class="d-flex align-items-center gap-2 mt-2">
-                <span class="asset-tag lg">{{ $asset->asset_tag }}</span>
+                @include('partials.asset-tag', ['tag' => $asset->asset_tag, 'size' => 'lg'])
                 @include('partials.status-badge', ['status' => $asset->status])
             </div>
         </div>
@@ -88,7 +88,7 @@
                         </div>
                     </div>
                     @if ($asset->loans->isEmpty())
-                        <div class="empty-state py-4"><i class="bi bi-clock-history"></i>This asset has never been loaned.</div>
+                        <div class="empty-state py-4"><i class="bi bi-clock-history"></i>Never loaned.</div>
                     @else
                         <div class="table-responsive">
                             <table class="table">
@@ -116,7 +116,7 @@
                         </div>
                     </div>
                     @if ($auditLogs->isEmpty())
-                        <div class="empty-state py-4"><i class="bi bi-journal-text"></i>No changes recorded yet.</div>
+                        <div class="empty-state py-4"><i class="bi bi-journal-text"></i>No activity yet.</div>
                     @else
                         <div class="timeline">
                             @foreach ($auditLogs as $log)
@@ -131,7 +131,7 @@
         {{-- Right column: where the item is now, what can happen to it, record details --}}
         <div class="col-xl-4 d-flex flex-column gap-5">
             <section>
-                <div class="section-head"><h2>Where it is now</h2></div>
+                <div class="section-head"><h2>Location</h2></div>
                 <ul class="plain-list">
                     @if ($asset->activeLoan)
                         <li>
@@ -161,7 +161,7 @@
                         <li>
                             <div>
                                 <div class="fw-semibold text-ink">{{ $asset->store->name }}</div>
-                                <div class="x-small text-muted">In store, not assigned to anyone</div>
+                                <div class="x-small text-muted">In store</div>
                             </div>
                             @include('partials.status-badge', ['status' => $asset->status])
                         </li>
@@ -170,7 +170,7 @@
                         <li>
                             <div class="min-w-0">
                                 <div class="fw-semibold text-ink">
-                                    <span class="mono">{{ $asset->store->store_code }} → {{ $pending->toStore->store_code }}</span> transfer
+                                    <span class="mono">{{ $asset->store->store_code }} to {{ $pending->toStore->store_code }}</span> transfer
                                 </div>
                                 <div class="x-small text-muted text-truncate">
                                     Requested by {{ $pending->initiator->name }} · {{ $pending->initiated_at->diffForHumans() }}
@@ -185,7 +185,7 @@
             @if ($canManage)
                 {{-- Loan / return / transfer / decommission. The server re-checks every rule. --}}
                 <div class="card">
-                    <div class="card-header"><h2 class="card-title">Lifecycle actions</h2></div>
+                    <div class="card-header"><h2 class="card-title">Actions</h2></div>
                     <div class="card-body d-grid gap-2 lifecycle-actions">
                         @if ($asset->activeLoan)
                             <button type="button" class="btn btn-primary justify-content-start" data-bs-toggle="modal" data-bs-target="#returnModal"
@@ -201,12 +201,12 @@
 
                         <button type="button" class="btn btn-light justify-content-start" data-bs-toggle="modal" data-bs-target="#transferModal"
                                 @disabled(! $isFree || $destinationStores->isEmpty())>
-                            <i class="bi bi-arrow-left-right"></i> Initiate transfer
+                            <i class="bi bi-arrow-left-right"></i> Transfer
                         </button>
 
                         @if ($user->isHq())
                             <button type="button" class="btn btn-light text-danger justify-content-start" data-bs-toggle="modal" data-bs-target="#decommissionModal" @disabled(! $isFree)>
-                                <i class="bi bi-archive"></i> Decommission asset
+                                <i class="bi bi-archive"></i> Retire asset
                             </button>
                         @endif
 
@@ -229,7 +229,7 @@
     </div>
 
     @can('delete', $asset)
-        @include('partials.delete-modal', ['message' => 'The asset will be removed from the inventory. Its audit history is kept.'])
+        @include('partials.delete-modal', ['message' => 'Its history is kept.'])
     @endcan
 
     @if ($canManage)
@@ -254,18 +254,18 @@
                         <div class="modal-body d-flex gap-3">
                             <span class="modal-icon"><i class="bi bi-archive"></i></span>
                             <div class="flex-grow-1">
-                                <h2 class="modal-title mb-1" id="decommissionModalTitle">Decommission {{ $asset->asset_tag }}?</h2>
-                                <p class="text-muted mb-3">It stays in the records but can no longer be loaned or transferred. This can't be undone.</p>
+                                <h2 class="modal-title mb-1" id="decommissionModalTitle">Retire {{ $asset->asset_tag }}?</h2>
+                                <p class="text-muted mb-3">Kept on record. Can't be undone.</p>
                                 <label for="decommission_reason" class="form-label">Reason <span class="req">*</span></label>
                                 <textarea id="decommission_reason" name="decommission_reason" rows="3" maxlength="1000" required
                                           class="form-control @if ($decommissionAgain) @error('decommission_reason') is-invalid @enderror @endif"
-                                          placeholder="e.g. motherboard failure, beyond economical repair">{{ $decommissionAgain ? old('decommission_reason') : '' }}</textarea>
+                                          placeholder="e.g. board failed, not worth fixing">{{ $decommissionAgain ? old('decommission_reason') : '' }}</textarea>
                                 @if ($decommissionAgain) @error('decommission_reason') <div class="invalid-feedback">{{ $message }}</div> @enderror @endif
                             </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-danger"><i class="bi bi-archive"></i> Decommission</button>
+                            <button type="submit" class="btn btn-danger"><i class="bi bi-archive"></i> Retire</button>
                         </div>
                     </form>
                 </div>

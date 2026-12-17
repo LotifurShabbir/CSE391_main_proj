@@ -42,10 +42,10 @@ class StoreController extends Controller
 
         AuditLogger::log('store.created', storeId: $store->id,
             new: $store->only(['store_code', 'name', 'location', 'is_active']),
-            remarks: "Created store {$store->store_code} — {$store->name}");
+            remarks: "Created store {$store->store_code} ({$store->name})");
 
         return redirect()->route('stores.index')
-            ->with('success', "Store {$store->name} created. Its first asset will be tagged {$store->store_code}-0001.");
+            ->with('success', "Store added. First tag: {$store->store_code}-0001.");
     }
 
     /** GET /stores/{store}/edit */
@@ -68,7 +68,7 @@ class StoreController extends Controller
                 remarks: "Updated store {$store->store_code}");
         }
 
-        return redirect()->route('stores.index')->with('success', "Store {$store->name} updated.");
+        return redirect()->route('stores.index')->with('success', 'Store saved.');
     }
 
     /** PATCH /stores/{store}/toggle-active — inactive stores can't receive new assets or registrations. */
@@ -87,13 +87,13 @@ class StoreController extends Controller
     {
         if ($store->users()->exists() || $store->assets()->withTrashed()->exists()) {
             return back()->with('error',
-                "{$store->name} still has users or assets, so it cannot be deleted. Deactivate it instead.");
+                "{$store->name} has users or assets. Deactivate it instead.");
         }
 
-        AuditLogger::log('store.deleted', remarks: "Deleted store {$store->store_code} — {$store->name}");
+        AuditLogger::log('store.deleted', remarks: "Deleted store {$store->store_code} ({$store->name})");
         $store->delete();
 
-        return redirect()->route('stores.index')->with('success', "Store {$store->name} deleted.");
+        return redirect()->route('stores.index')->with('success', 'Store deleted.');
     }
 
     /** GET /my-store — the Store Manager's own store at a glance. */

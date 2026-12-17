@@ -74,9 +74,9 @@ class UserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'role_id.in' => 'You are not allowed to assign this role.',
+            'role_id.in' => 'You can\'t assign this role.',
             'store_id.in' => 'You can only add users to your own store.',
-            'store_id.required' => 'Store managers and staff must be assigned to a store.',
+            'store_id.required' => 'Managers and staff need a store.',
         ];
     }
 }

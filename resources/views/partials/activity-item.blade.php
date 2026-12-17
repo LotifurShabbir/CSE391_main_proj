@@ -1,53 +1,59 @@
-{{-- One audit_logs entry. Usage: @include('partials.activity-item', ['log' => $log]) --}}
+{{--
+    One audit_logs entry in two lines.
+    Line 1: actor, a one-word verb, the asset tag. Line 2: who or what it concerns, and when.
+    Usage: @include('partials.activity-item', ['log' => $log])
+--}}
 @php
-    [$icon, $tone, $label] = match ($log->action_type) {
-        'asset.created' => ['plus-lg', 'ok', 'Asset created'],
-        'asset.updated' => ['pencil', 'brand', 'Asset updated'],
-        'asset.deleted' => ['trash3', 'bad', 'Asset deleted'],
-        'asset.decommissioned' => ['archive', 'bad', 'Asset decommissioned'],
-        'asset.imported' => ['file-earmark-arrow-up', 'ok', 'Asset imported'],
-        'loan.created', 'asset.loaned' => ['person-check', 'warn', 'Asset loaned'],
-        'loan.returned', 'asset.returned' => ['arrow-return-left', 'ok', 'Asset returned'],
-        'transfer.initiated' => ['send', 'warn', 'Transfer requested'],
-        'transfer.accepted' => ['arrow-left-right', 'ok', 'Transfer accepted'],
-        'transfer.rejected' => ['x-circle', 'bad', 'Transfer rejected'],
-        'user.registered' => ['person-add', 'warn', 'Account registered'],
-        'user.created' => ['person-plus', 'ok', 'User created'],
-        'user.imported' => ['file-earmark-arrow-up', 'ok', 'User imported'],
-        'user.updated' => ['person-gear', 'brand', 'User updated'],
-        'user.activated' => ['person-check', 'ok', 'Account activated'],
-        'user.deactivated' => ['person-dash', 'bad', 'Account deactivated'],
-        'store.created' => ['shop', 'ok', 'Store created'],
-        'store.updated' => ['shop', 'brand', 'Store updated'],
-        'store.activated' => ['shop', 'ok', 'Store activated'],
-        'store.deactivated' => ['shop', 'bad', 'Store deactivated'],
-        'store.deleted' => ['shop', 'bad', 'Store deleted'],
-        'department.created' => ['diagram-3', 'ok', 'Department added'],
-        'department.updated' => ['diagram-3', 'brand', 'Department renamed'],
-        'department.activated' => ['diagram-3', 'ok', 'Department activated'],
-        'department.deactivated' => ['diagram-3', 'bad', 'Department deactivated'],
-        default => ['dot', '', Str::headline($log->action_type)],
-    };
-@endphp
+    $remarks = (string) $log->remarks;
+    $equipment = $log->asset?->equipment_name ?? Str::between($remarks, '(', ')');
 
-@php
+    [$verb, $detail] = match ($log->action_type) {
+        'loan.created', 'asset.loaned' => ['loaned', 'To '.Str::after($remarks, ' to ')],
+        'loan.returned', 'asset.returned' => ['returned', 'From '.Str::before($remarks, ' returned ')],
+        'asset.created' => ['added', $equipment],
+        'asset.imported' => ['imported', $equipment],
+        'asset.updated' => ['updated', $equipment],
+        'asset.deleted' => ['deleted', $equipment],
+        'asset.decommissioned' => ['retired', $equipment],
+        'transfer.initiated' => ['sent', 'To '.Str::before(Str::afterLast($remarks, ' to '), ' requested')],
+        'transfer.accepted' => ['accepted', str_replace(' → ', ' to ', Str::after($remarks, ' moved '))],
+        'transfer.rejected' => ['rejected', 'To '.Str::before(Str::afterLast($remarks, ' to '), ' rejected')],
+        'user.registered' => ['registered', Str::before($remarks, ' registered')],
+        'user.created' => ['added', Str::before(Str::after($remarks, 'user '), ' (')],
+        'user.imported' => ['imported', Str::before(Str::after($remarks, 'user '), ' (')],
+        'user.updated' => ['updated', Str::before(Str::after($remarks, 'user '), ' (')],
+        'user.activated' => ['activated', Str::after($remarks, 'user ')],
+        'user.deactivated' => ['deactivated', Str::after($remarks, 'user ')],
+        'store.created' => ['added', Str::after($remarks, 'store ')],
+        'store.updated' => ['updated', Str::after($remarks, 'store ')],
+        'store.activated' => ['activated', Str::after($remarks, 'store ')],
+        'store.deactivated' => ['deactivated', Str::after($remarks, 'store ')],
+        'store.deleted' => ['deleted', Str::after($remarks, 'store ')],
+        'department.created' => ['added', Str::after($remarks, 'department ')],
+        'department.updated' => ['renamed', Str::after($remarks, 'renamed department to ')],
+        'department.activated' => ['activated', Str::after($remarks, 'department ')],
+        'department.deactivated' => ['deactivated', Str::after($remarks, 'department ')],
+        default => [Str::lower(Str::headline(Str::afterLast($log->action_type, '.'))), Str::words(Str::before($remarks, ':'), 6, '…')],
+    };
+
     $actor = $log->user?->name ?? 'System';
     $actorInitials = collect(explode(' ', $actor))->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->join('');
+    $actorTint = 'tint-'.(crc32($actor) % 5 + 1);
 @endphp
 
 <div class="activity-item">
-    <span class="avatar avatar-xs" aria-hidden="true">{{ strtoupper($actorInitials) }}</span>
+    <span class="avatar avatar-xs {{ $actorTint }}" aria-hidden="true">{{ strtoupper($actorInitials) }}</span>
     <div class="activity-body">
         <div class="activity-line">
             <span class="actor">{{ $actor }}</span>
-            <span class="action {{ $tone ? 'tone-'.$tone : '' }}"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i>{{ Str::lower($label) }}</span>
+            <span class="action">{{ $verb }}</span>
             @if ($log->asset)
-                <a href="{{ route('assets.show', $log->asset) }}" class="tag-link">{{ $log->asset->asset_tag }}</a>
+                @include('partials.asset-tag', ['tag' => $log->asset->asset_tag, 'href' => route('assets.show', $log->asset)])
             @endif
         </div>
-        @if ($log->remarks)
-            <div class="activity-text" title="{{ $log->remarks }}">{{ $log->remarks }}</div>
-        @endif
-        <time class="activity-time num" datetime="{{ $log->created_at->toIso8601String() }}" title="{{ $log->created_at->diffForHumans() }}">{{ $log->created_at->format('j M Y · H:i') }}</time>
+        <div class="activity-sub">
+            <span class="activity-text" @if ($remarks) title="{{ $remarks }}" @endif>{{ trim($detail) }}</span>
+            <time class="activity-time" datetime="{{ $log->created_at->toIso8601String() }}" title="{{ $log->created_at->format('j M Y, H:i') }}">{{ $log->created_at->format('j M, H:i') }}</time>
+        </div>
     </div>
 </div>

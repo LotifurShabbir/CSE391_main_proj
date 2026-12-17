@@ -60,7 +60,7 @@
                                     <option value="">Select a store…</option>
                                     @foreach ($stores as $store)
                                         <option value="{{ $store->id }}" @selected((int) old('store_id', $user->store_id) === $store->id)>
-                                            {{ $store->store_code }} — {{ $store->name }}{{ $store->is_active ? '' : ' (inactive)' }}
+                                            {{ $store->store_code }} · {{ $store->name }}{{ $store->is_active ? '' : ' (inactive)' }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -69,7 +69,7 @@
                             <div class="col-md-6 d-none" id="hqNote">
                                 <label class="form-label">Store</label>
                                 <input type="text" class="form-control" value="All stores · HQ" disabled>
-                                <div class="form-text">HQ accounts are not tied to a store.</div>
+                                <div class="form-text">HQ has no store.</div>
                             </div>
                         </div>
                     @else
@@ -93,7 +93,7 @@
                         </div>
                         <div class="form-text mt-2">
                             <i class="bi bi-lock"></i>
-                            {{ $isSelf ? 'You cannot change your own role.' : 'Store managers can only add store staff to their own store.' }}
+                            {{ $isSelf ? 'You cannot change your own role.' : 'Staff for your store only.' }}
                         </div>
                         @error('role_id') <div class="text-danger small mt-2">{{ $message }}</div> @enderror
                         @error('store_id') <div class="text-danger small mt-2">{{ $message }}</div> @enderror
@@ -104,7 +104,7 @@
                 <section class="form-section">
                     <h2 class="form-section-title">
                         {{ $isEdit ? 'Change password' : 'Password' }}
-                        <small>{{ $isEdit ? 'Leave both fields blank to keep the current password.' : 'At least 8 characters.' }}</small>
+                        <small>{{ $isEdit ? 'Leave blank to keep it.' : 'At least 8 characters.' }}</small>
                     </h2>
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -139,14 +139,13 @@
                                @checked(old('is_active', $user->is_active))>
                         <label class="form-check-label fw-medium" for="is_active">Account active</label>
                     </div>
-                    <div class="form-text">Inactive or pending accounts cannot sign in.</div>
                 @endif
             </div>
         </div>
 
         <div class="d-grid gap-2">
             <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check-lg"></i> {{ $isEdit ? 'Save changes' : 'Create user' }}
+                <i class="bi bi-check-lg"></i> {{ $isEdit ? 'Save changes' : 'Add user' }}
             </button>
             <a href="{{ route('users.index') }}" class="btn btn-light">Cancel</a>
         </div>

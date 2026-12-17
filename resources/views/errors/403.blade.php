@@ -16,7 +16,7 @@
             <h1 class="h3 fw-bold mb-2">Access denied</h1>
             <p class="text-muted mb-4">
                 {{ $isGeneric ? "Your role doesn't include this page or action." : $message }}
-                If you need it for your work, ask head office to change your access.
+                Ask head office if you need access.
             </p>
 
             <div class="d-flex flex-wrap gap-2 pt-3 border-top">

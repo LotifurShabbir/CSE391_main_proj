@@ -11,14 +11,10 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">Departments</span>
             </div>
             <h1>Departments</h1>
-            <div class="page-meta">
-                <span class="chip chip-muted num">{{ $departments->count() }} {{ Str::plural('department', $departments->count()) }}</span>
-                <span class="chip chip-muted num">{{ $departments->where('is_active', true)->count() }} active</span>
-            </div>
         </div>
         <div class="page-actions">
             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
@@ -123,7 +119,6 @@
                     @if ($reopenModal === 'edit')
                         @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     @endif
-                    <div class="form-text">Assets already using this department will show the new name.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>

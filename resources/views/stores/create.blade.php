@@ -6,7 +6,7 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <a href="{{ route('stores.index') }}">Stores</a><span class="sep">/</span>
                 <span class="current">New</span>
             </div>

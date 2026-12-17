@@ -56,7 +56,7 @@ class StoreTransferRequest extends FormRequest
                 }
 
                 if ($this->integer('to_store_id') === $asset->store_id) {
-                    $validator->errors()->add('to_store_id', 'Choose a different store from the one the asset is in.');
+                    $validator->errors()->add('to_store_id', 'It\'s already in that store.');
                 }
             },
         ];

@@ -32,7 +32,7 @@ class AuthTest extends TestCase
     public function test_each_seeded_role_can_log_in_and_see_the_dashboard(): void
     {
         $expected = [
-            'hq@inventory.test' => 'All stores · HQ',
+            'hq@inventory.test' => 'All branches',
             'manager.dhk@inventory.test' => 'Dhaka Main Branch',
             'staff.dhk@inventory.test' => 'Dhaka Main Branch',
         ];
@@ -43,7 +43,7 @@ class AuthTest extends TestCase
 
             $this->assertAuthenticatedAs(User::where('email', $email)->first());
 
-            $this->get('/dashboard')->assertOk()->assertSee($storeLabel)->assertSee('Log out');
+            $this->get('/dashboard')->assertOk()->assertSee($storeLabel)->assertSee('Sign out');
 
             $this->post('/logout')->assertRedirect('/login');
             $this->assertGuest();

@@ -5,24 +5,16 @@
     $hasFilters = request()->hasAny(['search', 'action', 'store', 'date_from', 'date_to']);
 @endphp
 
-@section('title', 'Audit log')
+@section('title', 'Activity')
 
 @section('content')
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
-                <span class="current">Audit log</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
+                <span class="current">Activity</span>
             </div>
-            <h1>Audit log</h1>
-            <div class="page-meta">
-                @if ($user->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores</span>
-                @else
-                    <span class="chip"><span class="mono">{{ $user->store->store_code }}</span>{{ $user->store->name }}</span>
-                @endif
-                <span class="chip chip-muted num">{{ number_format($logs->total()) }} {{ Str::plural('entry', $logs->total()) }}{{ $hasFilters ? ' match' : '' }}</span>
-            </div>
+            <h1>Activity</h1>
         </div>
         <div class="page-actions">
             <a href="{{ route('audit-logs.export', request()->query()) }}" class="btn btn-light">
@@ -47,7 +39,7 @@
                     <select id="action" name="action" class="form-select">
                         <option value="">All actions</option>
                         @foreach ($actionTypes as $type)
-                            <option value="{{ $type }}" @selected(request('action') === $type)>{{ $type }}</option>
+                            <option value="{{ $type }}" @selected(request('action') === $type)>{{ \App\Models\AuditLog::describeAction($type)['label'] }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -57,7 +49,7 @@
                         <select id="store" name="store" class="form-select">
                             <option value="">All stores</option>
                             @foreach ($stores as $store)
-                                <option value="{{ $store->id }}" @selected((string) request('store') === (string) $store->id)>{{ $store->store_code }} — {{ $store->name }}</option>
+                                <option value="{{ $store->id }}" @selected((string) request('store') === (string) $store->id)>{{ $store->store_code }} · {{ $store->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -82,7 +74,7 @@
         </form>
 
         @if ($logs->isEmpty())
-            <div class="empty-state"><i class="bi bi-journal-text"></i>{{ $hasFilters ? 'No entries match your filters.' : 'Nothing recorded yet.' }}</div>
+            <div class="empty-state"><i class="bi bi-journal-text"></i>{{ $hasFilters ? 'No records found.' : 'No activity yet.' }}</div>
         @else
             <div class="table-responsive">
                 <table class="table table-hover">
@@ -102,12 +94,11 @@
                             <tr>
                                 <td class="text-nowrap">
                                     <div class="num">{{ $log->created_at->format('j M Y, H:i') }}</div>
-                                    <div class="cell-sub">{{ $log->created_at->diffForHumans() }}</div>
                                 </td>
-                                <td><code class="action-code">{{ $log->action_type }}</code></td>
+                                <td>@include('partials.action-label', ['action' => $log->action_type])</td>
                                 <td class="d-none d-md-table-cell">
                                     @if ($log->asset)
-                                        <span class="asset-tag">{{ $log->asset->asset_tag }}</span>
+                                        @include('partials.asset-tag', ['tag' => $log->asset->asset_tag])
                                     @else
                                         <span class="text-faint">—</span>
                                     @endif
@@ -119,7 +110,6 @@
                                 @endif
                                 <td class="d-none d-sm-table-cell">
                                     <div class="fw-medium text-ink text-nowrap">{{ $log->user?->name ?? 'System' }}</div>
-                                    @if ($log->user) <div class="cell-sub">{{ $log->user->email }}</div> @endif
                                 </td>
                                 <td class="d-none d-xl-table-cell">
                                     <div class="audit-remarks" title="{{ $log->remarks }}">{{ $log->remarks ?? '—' }}</div>
@@ -127,7 +117,7 @@
                                 <td class="col-actions">
                                     @if (! empty($changes[$log->id]))
                                         <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#changesModal"
-                                                data-log="{{ $log->id }}" data-title="{{ $log->action_type }}"
+                                                data-log="{{ $log->id }}" data-title="{{ \App\Models\AuditLog::describeAction($log->action_type)['label'] }}"
                                                 data-meta="{{ $log->created_at->format('j M Y, H:i') }} · {{ $log->user?->name ?? 'System' }}">
                                             <i class="bi bi-arrow-left-right"></i> <span class="d-none d-md-inline">Changes</span>
                                         </button>
@@ -177,7 +167,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <div>
-                        <h2 class="modal-title"><code class="action-code" id="changesModalTitle"></code></h2>
+                        <h2 class="modal-title" id="changesModalTitle"></h2>
                         <div class="x-small text-muted mt-1" data-changes-meta></div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

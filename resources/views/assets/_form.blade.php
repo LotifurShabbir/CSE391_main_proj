@@ -38,7 +38,7 @@
                         <div class="col-md-6">
                             <label for="serial_number" class="form-label">Serial number <span class="hint">Optional</span></label>
                             <input type="text" id="serial_number" name="serial_number" value="{{ old('serial_number', $asset->serial_number) }}"
-                                   class="form-control mono @error('serial_number') is-invalid @enderror" placeholder="As printed on the device">
+                                   class="form-control mono @error('serial_number') is-invalid @enderror" placeholder="From the device label">
                             @error('serial_number') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                     </div>
@@ -85,7 +85,7 @@
                     <div class="label">Asset tag</div>
                     <div class="value" id="tagPreview">{{ $isEdit ? $asset->asset_tag : ($tagPreviews[$selectedStore] ?? '———') }}</div>
                     <div class="note">
-                        {{ $isEdit ? 'Permanent. It stays with this asset for life.' : 'Generated automatically when you save.' }}
+                        {{ $isEdit ? 'Permanent. Never reused.' : 'Set when you save.' }}
                     </div>
                 </div>
 
@@ -95,16 +95,16 @@
                         <select id="store_id" name="store_id" class="form-select @error('store_id') is-invalid @enderror" required>
                             <option value="">Select a store…</option>
                             @foreach ($stores as $store)
-                                <option value="{{ $store->id }}" @selected($selectedStore === $store->id)>{{ $store->store_code }} — {{ $store->name }}</option>
+                                <option value="{{ $store->id }}" @selected($selectedStore === $store->id)>{{ $store->store_code }} · {{ $store->name }}</option>
                             @endforeach
                         </select>
                         @error('store_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     @else
                         @php $fixedStore = $isEdit ? $asset->store : $stores->first(); @endphp
                         @unless ($isEdit) <input type="hidden" name="store_id" value="{{ $fixedStore->id }}"> @endunless
-                        <input type="text" class="form-control" value="{{ $fixedStore->store_code }} — {{ $fixedStore->name }}" disabled>
+                        <input type="text" class="form-control" value="{{ $fixedStore->store_code }} · {{ $fixedStore->name }}" disabled>
                         <div class="form-text">
-                            <i class="bi bi-lock"></i> {{ $isEdit ? 'Moving an asset to another store is done with a transfer.' : 'Assets are added to your own store.' }}
+                            <i class="bi bi-lock"></i> {{ $isEdit ? 'Use a transfer to move it.' : 'Your store only.' }}
                         </div>
                         @error('store_id') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     @endif
@@ -121,14 +121,14 @@
                         @endforeach
                     </select>
                     @error('department_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    <div class="form-text">This list is managed by HQ.</div>
+                    <div class="form-text">Managed by HQ.</div>
                 </div>
             </div>
         </div>
 
         <div class="d-grid gap-2">
             <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check-lg"></i> {{ $isEdit ? 'Save changes' : 'Create asset' }}
+                <i class="bi bi-check-lg"></i> {{ $isEdit ? 'Save changes' : 'Add asset' }}
             </button>
             <a href="{{ $isEdit ? route('assets.show', $asset) : route('assets.index') }}" class="btn btn-light">Cancel</a>
         </div>

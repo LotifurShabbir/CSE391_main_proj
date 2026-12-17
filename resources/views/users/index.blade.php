@@ -11,20 +11,10 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">{{ $actor->isHq() ? 'Users' : 'Staff' }}</span>
             </div>
             <h1>{{ $actor->isHq() ? 'Users' : 'Staff' }}</h1>
-            <div class="page-meta">
-                @if ($actor->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores</span>
-                @else
-                    <span class="chip"><span class="mono">{{ $actor->store->store_code }}</span>{{ $actor->store->name }}</span>
-                @endif
-                @unless ($hasFilters)
-                    <span class="chip chip-muted num">{{ $users->total() }} {{ Str::plural('account', $users->total()) }}</span>
-                @endunless
-            </div>
         </div>
         @can('create', App\Models\User::class)
             <div class="page-actions">
@@ -34,16 +24,6 @@
             </div>
         @endcan
     </div>
-
-    @if ($pendingCount > 0 && request('status') !== 'pending')
-        <div class="alert alert-warning mb-4">
-            <i class="bi bi-hourglass-split"></i>
-            <div class="flex-grow-1">
-                <strong>{{ $pendingCount }} {{ Str::plural('account', $pendingCount) }}</strong> waiting for approval.
-            </div>
-            <a href="{{ route('users.index', ['status' => 'pending']) }}" class="alert-link text-nowrap">Show pending</a>
-        </div>
-    @endif
 
     <div class="card">
         {{-- Filters --}}
@@ -99,7 +79,7 @@
         @endif
 
         @if ($users->isEmpty())
-            <div class="empty-state"><i class="bi bi-people"></i>No accounts match your filters.</div>
+            <div class="empty-state"><i class="bi bi-people"></i>No records found.</div>
         @else
             <div class="table-responsive">
                 <table class="table table-hover">

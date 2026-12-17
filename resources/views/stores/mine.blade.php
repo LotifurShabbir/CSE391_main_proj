@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">My store</span>
             </div>
             <h1 class="d-flex align-items-center gap-3">
@@ -25,7 +25,7 @@
         <div class="page-actions align-items-center">
             <div class="text-end me-2">
                 <div class="x-small text-muted">Next asset tag</div>
-                <span class="asset-tag lg">{{ App\Services\AssetTagGenerator::preview($store) }}</span>
+                @include('partials.asset-tag', ['tag' => App\Services\AssetTagGenerator::preview($store), 'size' => 'lg'])
             </div>
             <a href="{{ route('assets.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add asset</a>
         </div>
@@ -36,7 +36,7 @@
             ['Total assets', $byStatus->sum(), null, 'Registered to '.$store->store_code],
             ['Available', $byStatus['available'] ?? 0, 'ok', 'Ready to assign'],
             ['On loan', $byStatus['on_loan'] ?? 0, 'warn', 'Held by store staff'],
-            ['Decommissioned', $byStatus['decommissioned'] ?? 0, 'bad', 'Retired from service'],
+            ['Retired', $byStatus['decommissioned'] ?? 0, 'bad', ''],
         ],
     ])
 
@@ -48,7 +48,7 @@
                     <div>
                         <h2 class="card-title">Assets by department</h2>
                     </div>
-                    <a href="{{ route('assets.index') }}" class="link-more">Inventory <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('assets.index') }}" class="link-more">Inventory</a>
                 </div>
                 <div class="card-body">
                     @forelse ($byDepartment as $row)
@@ -62,7 +62,7 @@
                             </div>
                         </div>
                     @empty
-                        <div class="empty-state py-3"><i class="bi bi-inbox"></i>No assets registered yet.</div>
+                        <div class="empty-state py-3"><i class="bi bi-inbox"></i>No assets yet.</div>
                     @endforelse
                 </div>
             </div>
@@ -76,7 +76,7 @@
                         <h2 class="card-title">Staff</h2>
                         <div class="card-subtitle num">{{ $staff->count() }} {{ Str::plural('account', $staff->count()) }}</div>
                     </div>
-                    <a href="{{ route('users.index') }}" class="link-more">Manage <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('users.index') }}" class="link-more">Manage</a>
                 </div>
                 @forelse ($staff as $member)
                     <div class="list-row">

@@ -73,7 +73,7 @@ class UserController extends Controller
             new: $user->only(self::AUDITED_FIELDS),
             remarks: "Created user {$user->email} ({$user->role->role_name})");
 
-        return redirect()->route('users.index')->with('success', "User {$user->name} was created successfully.");
+        return redirect()->route('users.index')->with('success', "{$user->name} added.");
     }
 
     /** GET /users/{user}/edit */
@@ -106,7 +106,7 @@ class UserController extends Controller
                 remarks: "Updated user {$user->email}".($passwordChanged ? ' (password changed)' : ''));
         }
 
-        return redirect()->route('users.index')->with('success', "User {$user->name} was updated.");
+        return redirect()->route('users.index')->with('success', "{$user->name} saved.");
     }
 
     /** PATCH /users/{user}/toggle-active — approve / activate / deactivate. */
@@ -123,8 +123,8 @@ class UserController extends Controller
             remarks: ($user->is_active ? 'Activated' : 'Deactivated')." user {$user->email}");
 
         return back()->with('success', $user->is_active
-            ? "{$user->name}'s account is now active — they can sign in."
-            : "{$user->name}'s account has been deactivated.");
+            ? "{$user->name} can now sign in."
+            : "{$user->name} deactivated.");
     }
 
     /** Roles and stores the current user is allowed to pick in the form. */

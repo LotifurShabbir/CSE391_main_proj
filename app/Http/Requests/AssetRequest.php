@@ -59,9 +59,9 @@ class AssetRequest extends FormRequest
     {
         return [
             'store_id.in' => 'You can only add assets to your own store.',
-            'store_id.exists' => 'Please choose an active store.',
-            'department_id.exists' => 'Please choose an active department.',
-            'purchase_date.before_or_equal' => 'The purchase date cannot be in the future.',
+            'store_id.exists' => 'Choose an active store.',
+            'department_id.exists' => 'Choose an active department.',
+            'purchase_date.before_or_equal' => 'Can\'t be in the future.',
         ];
     }
 

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Overview')
+@section('title', 'Summary')
 
 @php
     // Breakdown table rows from the bar chart data: [label, per-status counts…, total]
@@ -14,38 +14,39 @@
 
 @section('content')
     <div class="page-header page-header-tight">
-        <div>
-            <h1>{{ $user->isStaff() ? 'My equipment' : 'Overview' }}</h1>
-            <div class="page-meta">
-                @if ($user->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores · {{ $branchCount }} branches</span>
-                @else
-                    <span class="chip"><span class="mono">{{ $user->store->store_code }}</span>{{ $user->store->name }}</span>
-                @endif
-                <span class="chip chip-muted num">{{ now()->format('D j M Y, H:i') }}</span>
-            </div>
-        </div>
+        <h1>{{ $user->isStaff() ? 'My equipment' : 'Summary' }}</h1>
     </div>
 
-    {{-- Summary strip: one ledger line of figures --}}
-    <section class="summary-strip" aria-label="Summary">
-        @foreach ($cards as $card)
-            <div class="figure tone-{{ $card['tone'] }}">
-                <span class="figure-label">{{ $card['label'] }}</span>
-                <span class="figure-value num">{{ number_format($card['value']) }}</span>
-                <span class="figure-note">{{ $card['note'] }}</span>
+    {{-- KPI cards: icon, label, figure, and a share-of-stock bar for the status figures --}}
+    @php $assetTotal = $user->isStaff() ? 0 : (int) ($cards[0]['value'] ?? 0); @endphp
+    <section class="kpi-grid" aria-label="Summary">
+        @foreach ($cards as $index => $card)
+            <div class="kpi tone-{{ $card['tone'] }}">
+                <div class="kpi-head"><span class="kpi-label">{{ $card['label'] }}</span></div>
+                <div class="kpi-value num">{{ number_format($card['value']) }}</div>
+                @if ($user->isStaff())
+                    <div class="kpi-foot"><span class="kpi-note">{{ $card['note'] }}</span></div>
+                @elseif ($index > 0)
+                    @php $share = $assetTotal > 0 ? round($card['value'] / $assetTotal * 100) : 0; @endphp
+                    <div class="kpi-foot">
+                        <span class="kpi-bar" aria-hidden="true"><span style="width: {{ $share }}%"></span></span>
+                        <span class="kpi-note num">{{ $share }}%</span>
+                    </div>
+                @else
+                    <div class="kpi-foot"></div>
+                @endif
             </div>
         @endforeach
         @unless ($user->isStaff())
-            <a href="{{ route('transfers.index', ['status' => 'pending']) }}" class="figure figure-link {{ $pendingIncomingTransfers ? 'is-due' : '' }}">
-                <span class="figure-label">Pending transfers</span>
-                <span class="figure-value num">{{ $pendingIncomingTransfers }}</span>
-                <span class="figure-note">{{ $pendingIncomingTransfers ? 'Review now' : 'None waiting' }} <i class="bi bi-arrow-right"></i></span>
+            <a href="{{ route('transfers.index', ['status' => 'pending']) }}" class="kpi kpi-link {{ $pendingIncomingTransfers ? 'is-due' : '' }}">
+                <div class="kpi-head"><span class="kpi-label">Transfers</span></div>
+                <div class="kpi-value num">{{ $pendingIncomingTransfers }}</div>
+                <div class="kpi-foot">@if ($pendingIncomingTransfers)<span class="kpi-action">Review</span>@endif</div>
             </a>
-            <a href="{{ route('users.index', ['status' => 'pending']) }}" class="figure figure-link {{ $pendingApprovals ? 'is-due' : '' }}">
-                <span class="figure-label">Pending users</span>
-                <span class="figure-value num">{{ $pendingApprovals }}</span>
-                <span class="figure-note">{{ $pendingApprovals ? 'Approve accounts' : 'None waiting' }} <i class="bi bi-arrow-right"></i></span>
+            <a href="{{ route('users.index', ['status' => 'pending']) }}" class="kpi kpi-link {{ $pendingApprovals ? 'is-due' : '' }}">
+                <div class="kpi-head"><span class="kpi-label">Pending users</span></div>
+                <div class="kpi-value num">{{ $pendingApprovals }}</div>
+                <div class="kpi-foot">@if ($pendingApprovals)<span class="kpi-action">Approve</span>@endif</div>
             </a>
         @endunless
     </section>
@@ -57,10 +58,10 @@
                 <section class="wb-section">
                     <header class="wb-head">
                         <h2>Assets with me</h2>
-                        <a href="{{ route('loans.index') }}" class="link-more">All my loans <i class="bi bi-arrow-right"></i></a>
+                        <a href="{{ route('loans.index') }}" class="link-more">All my loans</a>
                     </header>
                     @if ($myLoans->isEmpty())
-                        <div class="empty-state"><i class="bi bi-check2-circle"></i>Nothing is on loan to you right now.</div>
+                        <div class="empty-state"><i class="bi bi-check2-circle"></i>Nothing on loan to you.</div>
                     @else
                         <div class="table-responsive">
                             <table class="table table-hover">
@@ -70,7 +71,7 @@
                                 <tbody>
                                     @foreach ($myLoans as $loan)
                                         <tr class="row-link" data-href="{{ route('assets.show', $loan->asset) }}">
-                                            <td><a href="{{ route('assets.show', $loan->asset) }}" class="tag-link">{{ $loan->asset->asset_tag }}</a></td>
+                                            <td>@include('partials.asset-tag', ['tag' => $loan->asset->asset_tag, 'href' => route('assets.show', $loan->asset)])</td>
                                             <td><div class="cell-primary">{{ $loan->asset->equipment_name }}</div></td>
                                             <td class="d-none d-md-table-cell">{{ $loan->asset->department?->name }}</td>
                                             <td class="col-num">{{ $loan->loaned_at->format('j M Y') }}</td>
@@ -92,49 +93,47 @@
                 {{-- Action required --}}
                 <section class="wb-section">
                     <header class="wb-head">
-                        <h2>Action required</h2>
-                        <a href="{{ route('loans.index', ['status' => 'active']) }}" class="link-more">All open loans <i class="bi bi-arrow-right"></i></a>
+                        <h2>To do</h2>
+                        <a href="{{ route('loans.index', ['status' => 'active']) }}" class="link-more">All open loans</a>
                     </header>
 
                     @if ($incomingTransfers->isNotEmpty())
                         <div class="queue-label">
                             <span class="status status-warn">{{ $pendingIncomingTransfers }} incoming {{ Str::plural('transfer', $pendingIncomingTransfers) }}</span>
-                            {{ $pendingIncomingTransfers === 1 ? 'needs' : 'need' }} your approval. Assets don't move until you accept.
                         </div>
                         <ul class="queue">
                             @foreach ($incomingTransfers as $transfer)
                                 <li>
-                                    <a href="{{ route('assets.show', $transfer->asset) }}" class="tag-link">{{ $transfer->asset->asset_tag }}</a>
-                                    <span class="queue-main text-truncate">{{ $transfer->asset->equipment_name }}</span>
-                                    <span class="queue-meta"><span class="mono">{{ $transfer->fromStore->store_code }}</span> → <span class="mono">{{ $transfer->toStore->store_code }}</span> · {{ $transfer->initiator?->name }} · {{ $transfer->initiated_at->diffForHumans(['parts' => 1]) }}</span>
-                                    <a href="{{ route('transfers.index', ['status' => 'pending']) }}" class="btn btn-light btn-sm">Review</a>
+                                    <a href="{{ route('transfers.index', ['status' => 'pending']) }}" class="queue-row" aria-label="Review transfer of {{ $transfer->asset->asset_tag }}">
+                                        @include('partials.asset-tag', ['tag' => $transfer->asset->asset_tag])
+                                        <span class="queue-main text-truncate">{{ $transfer->asset->equipment_name }}</span>
+                                        <span class="queue-meta" title="Sent by {{ $transfer->initiator?->name }}"><span class="mono">{{ $transfer->fromStore->store_code }}</span> to <span class="mono">{{ $transfer->toStore->store_code }}</span></span>
+                                        <span class="queue-due">{{ $transfer->initiated_at->format('j M') }}</span>
+                                        <span class="queue-view" aria-hidden="true">Review</span>
+                                    </a>
                                 </li>
                             @endforeach
                         </ul>
                     @endif
 
                     @if ($openLoans->isNotEmpty())
-                        <div class="queue-label">Out on loan · due soonest first</div>
                         <ul class="queue">
                             @foreach ($openLoans as $loan)
                                 <li>
-                                    <a href="{{ route('assets.show', $loan->asset) }}" class="tag-link">{{ $loan->asset->asset_tag }}</a>
-                                    <span class="queue-main text-truncate">{{ $loan->asset->equipment_name }}</span>
-                                    <span class="queue-meta">{{ $loan->staff->name }} ·
-                                        @if ($loan->expected_return_date)
-                                            <span class="{{ $loan->isOverdue() ? 'text-danger fw-semibold' : '' }}">{{ $loan->isOverdue() ? 'overdue since' : 'due' }} {{ $loan->expected_return_date->format('j M') }}</span>
-                                        @else
-                                            no due date
-                                        @endif
-                                    </span>
-                                    <a href="{{ route('assets.show', $loan->asset) }}" class="btn btn-light btn-sm">Open</a>
+                                    <a href="{{ route('assets.show', $loan->asset) }}" class="queue-row">
+                                        @include('partials.asset-tag', ['tag' => $loan->asset->asset_tag])
+                                        <span class="queue-main text-truncate">{{ $loan->asset->equipment_name }}</span>
+                                        <span class="queue-meta text-truncate">{{ $loan->staff->name }}</span>
+                                        <span class="queue-due {{ $loan->isOverdue() ? 'is-late' : '' }}" @if ($loan->isOverdue()) title="Overdue" @endif>{{ $loan->expected_return_date?->format('j M') ?? 'No date' }}</span>
+                                        <span class="queue-view" aria-hidden="true">View</span>
+                                    </a>
                                 </li>
                             @endforeach
                         </ul>
                     @endif
 
                     @if ($incomingTransfers->isEmpty() && $openLoans->isEmpty())
-                        <div class="empty-state py-4"><i class="bi bi-check2-circle"></i>Nothing needs your attention.</div>
+                        <div class="empty-state py-4"><i class="bi bi-check2-circle"></i>Nothing to do.</div>
                     @endif
                 </section>
 
@@ -149,7 +148,7 @@
                         </ul>
                     </header>
                     <div class="breakdown {{ $charts['bar']['mono'] ? '' : 'breakdown-stacked' }}">
-                        <div class="chart-box" style="height: {{ max(140, $breakdown->count() * 38 + 36) }}px">
+                        <div class="chart-box" style="height: {{ max(150, $breakdown->count() * 44 + 40) }}px">
                             <canvas id="barChart" role="img" aria-label="{{ $charts['bar']['title'] }}, stacked by status"></canvas>
                         </div>
                         <div class="breakdown-table table-responsive">
@@ -158,7 +157,7 @@
                                 <tr>
                                     <th>{{ $user->isHq() ? 'Branch' : 'Department' }}</th>
                                     @foreach ($charts['bar']['series'] as $series)
-                                        <th class="col-num" title="{{ $series['label'] }}">{{ Str::of($series['label'])->replace('Decommissioned', 'Retired') }}</th>
+                                        <th class="col-num" title="{{ $series['label'] }}">{{ $series['label'] }}</th>
                                     @endforeach
                                     <th class="col-num">Total</th>
                                 </tr>
@@ -199,18 +198,18 @@
             @unless ($user->isStaff())
                 <section class="wb-section">
                     <header class="wb-head">
-                        <h2>Recent equipment register</h2>
-                        <a href="{{ route('assets.index') }}" class="link-more">All assets <i class="bi bi-arrow-right"></i></a>
+                        <h2>Recently changed</h2>
+                        <a href="{{ route('assets.index') }}" class="link-more">All assets</a>
                     </header>
                     @if ($recentAssets->isEmpty())
-                        <div class="empty-state"><i class="bi bi-inbox"></i>No assets registered yet.</div>
+                        <div class="empty-state"><i class="bi bi-inbox"></i>No assets yet.</div>
                     @else
                         <div class="table-responsive">
                             <table class="table table-hover">
                                 <thead>
                                     <tr>
                                         <th>Tag</th>
-                                        <th>Equipment &amp; model</th>
+                                        <th>Equipment</th>
                                         <th class="d-none d-md-table-cell">Branch</th>
                                         <th class="d-none d-xl-table-cell">Department</th>
                                         <th>Status</th>
@@ -220,12 +219,9 @@
                                 <tbody>
                                     @foreach ($recentAssets as $asset)
                                         <tr class="row-link" data-href="{{ route('assets.show', $asset) }}">
-                                            <td><a href="{{ route('assets.show', $asset) }}" class="tag-link">{{ $asset->asset_tag }}</a></td>
+                                            <td>@include('partials.asset-tag', ['tag' => $asset->asset_tag, 'href' => route('assets.show', $asset)])</td>
                                             <td>
                                                 <div class="cell-primary">{{ $asset->equipment_name }}</div>
-                                                @if ($asset->model_number || $asset->manufacturer)
-                                                    <div class="cell-sub">{{ collect([$asset->manufacturer, $asset->model_number])->filter()->join(' · ') }}</div>
-                                                @endif
                                             </td>
                                             <td class="d-none d-md-table-cell"><span class="store-code">{{ $asset->store->store_code }}</span></td>
                                             <td class="d-none d-xl-table-cell">{{ $asset->department->name }}</td>
@@ -250,7 +246,7 @@
                         <div class="due-row">
                             <div class="min-w-0">
                                 <div class="fw-medium text-ink text-truncate">{{ $loan->asset->equipment_name }}</div>
-                                <div class="x-small text-muted"><span class="mono">{{ $loan->asset->asset_tag }}</span> · since {{ $loan->loaned_at->format('j M') }}</div>
+                                <div class="x-small text-muted">@include('partials.asset-tag', ['tag' => $loan->asset->asset_tag]) · since {{ $loan->loaned_at->format('j M') }}</div>
                             </div>
                             <div class="text-end text-nowrap">
                                 @if ($loan->expected_return_date)
@@ -269,13 +265,13 @@
                 <section class="wb-section">
                     <header class="wb-head">
                         <h2>Activity</h2>
-                        <a href="{{ route('audit-logs.index') }}" class="link-more">Audit log <i class="bi bi-arrow-right"></i></a>
+                        <a href="{{ route('audit-logs.index') }}" class="link-more">Full history</a>
                     </header>
                     <div class="stream">
                         @forelse ($recentActivity as $log)
                             @include('partials.activity-item', ['log' => $log])
                         @empty
-                            <p class="text-muted small mb-0 py-3">No changes recorded yet.</p>
+                            <p class="text-muted small mb-0 py-3">No activity yet.</p>
                         @endforelse
                     </div>
                 </section>
@@ -301,6 +297,7 @@
                     chart?.destroy();
                     Chart.defaults.font.family = token('--font-sans');
                     Chart.defaults.font.size = 12;
+                    Chart.defaults.font.weight = 400;
 
                     chart = new Chart(document.getElementById('barChart'), {
                         type: 'bar',
@@ -308,13 +305,15 @@
                             labels: data.labels,
                             datasets: data.series.map((series) => ({
                                 label: series.label,
-                                data: series.data,
+                                data: series.data.map((value) => value || null), // no sliver for empty segments
                                 backgroundColor: token(series.color),
+                                hoverBackgroundColor: token(series.color),
                                 borderColor: token('--surface'),
-                                borderWidth: 1,
-                                borderRadius: 2,
+                                borderWidth: { left: 0, right: 2, top: 0, bottom: 0 },
+                                borderRadius: 6,
                                 borderSkipped: false,
-                                maxBarThickness: 22,
+                                barThickness: 14,
+                                categoryPercentage: 0.7,
                             })),
                         },
                         options: {
@@ -329,24 +328,26 @@
                                     borderWidth: 1,
                                     titleColor: token('--ink'),
                                     bodyColor: token('--ink-2'),
-                                    padding: 8,
+                                    padding: 10,
                                     boxPadding: 4,
-                                    cornerRadius: 4,
+                                    cornerRadius: 8,
+                                    usePointStyle: true,
                                 },
                             },
                             scales: {
                                 x: {
                                     stacked: true,
                                     beginAtZero: true,
-                                    border: { display: false },
-                                    grid: { color: token('--line-soft') },
-                                    ticks: { precision: 0, color: token('--ink-3') },
+                                    border: { display: false, dash: [3, 4] },
+                                    grid: { color: token('--line'), drawTicks: false },
+                                    ticks: { precision: 0, color: token('--ink-4'), padding: 8 },
                                 },
                                 y: {
                                     stacked: true,
                                     border: { display: false },
                                     grid: { display: false },
                                     ticks: {
+                                        padding: 10,
                                         color: token('--ink-2'),
                                         font: { family: token(data.mono ? '--font-mono' : '--font-sans'), weight: 500 },
                                     },

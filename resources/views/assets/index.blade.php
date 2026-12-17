@@ -12,22 +12,10 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">{{ $pageTitle }}</span>
             </div>
             <h1>{{ $pageTitle }}</h1>
-            <div class="page-meta">
-                @if ($user->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores</span>
-                @elseif ($user->isManager())
-                    <span class="chip"><span class="mono">{{ $user->store->store_code }}</span>{{ $user->store->name }}</span>
-                @else
-                    <span class="chip"><i class="bi bi-person"></i>On loan to you</span>
-                @endif
-                @unless ($hasFilters)
-                    <span class="chip chip-muted num">{{ $assets->total() }} {{ Str::plural('asset', $assets->total()) }}</span>
-                @endunless
-            </div>
         </div>
         @unless ($user->isStaff())
             <div class="page-actions">
@@ -77,7 +65,7 @@
                         <option value="">Any status</option>
                         <option value="available" @selected(request('status') === 'available')>Available</option>
                         <option value="on_loan" @selected(request('status') === 'on_loan')>On loan</option>
-                        <option value="decommissioned" @selected(request('status') === 'decommissioned')>Decommissioned</option>
+                        <option value="decommissioned" @selected(request('status') === 'decommissioned')>Retired</option>
                     </select>
                 </div>
                 <div class="col-sm-6 col-lg-auto d-flex gap-2">
@@ -96,7 +84,7 @@
         @if ($assets->isEmpty())
             <div class="empty-state">
                 <i class="bi bi-inbox"></i>
-                {{ $hasFilters ? 'No assets match your filters.' : ($user->isStaff() ? 'No assets are on loan to you right now.' : 'No assets yet.') }}
+                {{ $hasFilters ? 'No assets match your filters.' : ($user->isStaff() ? 'Nothing on loan to you.' : 'No assets yet.') }}
             </div>
         @else
             <div class="table-responsive">
@@ -116,10 +104,9 @@
                     <tbody>
                         @foreach ($assets as $asset)
                             <tr>
-                                <td><a href="{{ route('assets.show', $asset) }}"><span class="asset-tag">{{ $asset->asset_tag }}</span></a></td>
+                                <td>@include('partials.asset-tag', ['tag' => $asset->asset_tag, 'href' => route('assets.show', $asset)])</td>
                                 <td>
                                     <div class="cell-primary">{{ $asset->equipment_name }}</div>
-                                    <div class="cell-sub">{{ trim($asset->manufacturer.' '.$asset->model_number) ?: '—' }}</div>
                                     <div class="d-sm-none mt-1">@include('partials.status-badge', ['status' => $asset->status])</div>
                                 </td>
                                 <td class="mono x-small text-muted text-nowrap d-none d-xl-table-cell">{{ $asset->serial_number ?? '—' }}</td>
@@ -128,9 +115,6 @@
                                 <td class="col-num d-none d-md-table-cell">{{ $asset->purchase_price !== null ? number_format($asset->purchase_price, 2) : '—' }}</td>
                                 <td class="d-none d-sm-table-cell">
                                     @include('partials.status-badge', ['status' => $asset->status])
-                                    @if ($asset->activeLoan && ! $user->isStaff())
-                                        <div class="cell-sub mt-1 text-nowrap">with {{ $asset->activeLoan->staff->name }}</div>
-                                    @endif
                                 </td>
                                 <td class="col-actions d-none d-md-table-cell">
                                     <div class="actions">
@@ -160,6 +144,6 @@
     </div>
 
     @if ($user->isHq())
-        @include('partials.delete-modal', ['message' => 'The asset will be removed from the inventory. Its audit history is kept.'])
+        @include('partials.delete-modal', ['message' => 'Its history is kept.'])
     @endif
 @endsection

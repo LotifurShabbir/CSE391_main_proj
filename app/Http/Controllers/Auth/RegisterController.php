@@ -51,7 +51,6 @@ class RegisterController extends Controller
             remarks: "{$user->email} registered and is waiting for approval");
 
         return redirect()->route('login')->with('success',
-            'Registration submitted! Your account is awaiting approval by your Store Manager or HQ. '
-            .'You can log in once it has been activated.');
+            'Request sent. You can sign in once your manager approves it.');
     }
 }

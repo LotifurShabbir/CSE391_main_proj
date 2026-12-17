@@ -1,11 +1,2 @@
-{{-- Usage: @include('partials.role-badge', ['role' => $user->role]) — neutral chip, HQ slightly emphasised. --}}
-@php
-    [$class, $icon] = match ($role?->role_code) {
-        'hq_admin' => ['chip chip-brand', 'shield-check'],
-        'store_manager' => ['chip', 'briefcase'],
-        'store_staff' => ['chip', 'person'],
-        default => ['chip chip-muted', 'question-circle'],
-    };
-@endphp
-
-<span class="{{ $class }}"><i class="bi bi-{{ $icon }}"></i>{{ $role?->role_name ?? 'No role' }}</span>
+{{-- Usage: @include('partials.role-badge', ['role' => $user->role]) — flat text, HQ in full ink. --}}
+<span class="role-label {{ $role?->role_code === 'hq_admin' ? 'is-hq' : '' }}">{{ $role?->role_name ?? 'No role' }}</span>

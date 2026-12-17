@@ -17,7 +17,7 @@ class RoleMiddleware
         $user = $request->user();
 
         if (! $user || ! $user->hasRole(...$roles)) {
-            abort(403, 'Your role does not have access to this page.');
+            abort(403, 'Your role can\'t open this page.');
         }
 
         return $next($request);

@@ -1,6 +1,6 @@
 {{--
     One status badge for the whole system (assets, loans, transfers, accounts, stores).
-    Colour rule: emerald = good, amber = needs attention / in progress, rose = out of service, blue = informational.
+    A dot + plain word. Emerald = good, amber = in progress / needs attention, rose = out of service, slate = inactive, cyan = informational.
     Usage: @include('partials.status-badge', ['status' => $asset->status])
 --}}
 @php
@@ -8,7 +8,7 @@
         // assets
         'available' => ['ok', 'Available'],
         'on_loan' => ['warn', 'On loan'],
-        'decommissioned' => ['bad', 'Decommissioned'],
+        'decommissioned' => ['bad', 'Retired'],
         // loans
         'active' => ['info', 'Active'],
         'returned' => ['ok', 'Returned'],
@@ -20,7 +20,7 @@
         'account_active' => ['ok', 'Active'],
         'account_pending' => ['warn', 'Pending approval'],
         // stores / departments
-        'inactive' => ['bad', 'Inactive'],
+        'inactive' => ['muted', 'Inactive'],
         default => ['', ucfirst(str_replace('_', ' ', (string) $status))],
     };
 @endphp

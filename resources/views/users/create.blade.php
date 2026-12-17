@@ -8,7 +8,7 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <a href="{{ route('users.index') }}">{{ $isManager ? 'Staff' : 'Users' }}</a><span class="sep">/</span>
                 <span class="current">New</span>
             </div>

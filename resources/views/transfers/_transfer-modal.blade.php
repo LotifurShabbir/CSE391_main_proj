@@ -1,5 +1,5 @@
 {{--
-    "Initiate transfer" form (POST /transfers) — step 1 of 2.
+    "New transfer" form (POST /transfers) — step 1 of 2.
     Fixed asset (asset page):      @include('transfers._transfer-modal', ['asset' => $asset, 'stores' => $destinationStores])
     Pick an asset (Transfers page): @include('transfers._transfer-modal', ['assets' => $transferableAssets, 'stores' => $destinationStores])
 --}}
@@ -15,7 +15,7 @@
             @csrf
             <input type="hidden" name="_modal" value="transferModal">
             <div class="modal-header">
-                <h2 class="modal-title" id="transferModalTitle">Initiate transfer</h2>
+                <h2 class="modal-title" id="transferModalTitle">New transfer</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -28,7 +28,7 @@
                     @if ($asset)
                         <input type="hidden" name="asset_id" value="{{ $asset->id }}" data-store="{{ $asset->store_id }}" id="transfer_asset">
                         <div class="form-control d-flex align-items-center gap-2" aria-readonly="true">
-                            <span class="asset-tag">{{ $asset->asset_tag }}</span>
+                            @include('partials.asset-tag', ['tag' => $asset->asset_tag])
                             <span class="text-truncate">{{ $asset->equipment_name }}</span>
                         </div>
                     @else
@@ -36,7 +36,7 @@
                             <option value="" disabled @selected(! old('asset_id'))>Choose an available asset</option>
                             @foreach ($assets as $option)
                                 <option value="{{ $option->id }}" data-store="{{ $option->store_id }}" @selected($isOpenAgain && old('asset_id') == $option->id)>
-                                    {{ $option->asset_tag }} — {{ $option->equipment_name }}
+                                    {{ $option->asset_tag }} · {{ $option->equipment_name }}
                                 </option>
                             @endforeach
                         </select>
@@ -46,9 +46,9 @@
                 <div class="mb-3">
                     <label for="transfer_store" class="form-label">Send to <span class="req">*</span></label>
                     <select id="transfer_store" name="to_store_id" class="form-select @if ($isOpenAgain) @error('to_store_id') is-invalid @enderror @endif" required>
-                        <option value="" disabled @selected(! old('to_store_id'))>Choose the receiving store</option>
+                        <option value="" disabled @selected(! old('to_store_id'))>Choose store</option>
                         @foreach ($stores as $store)
-                            <option value="{{ $store->id }}" @selected($isOpenAgain && old('to_store_id') == $store->id)>{{ $store->store_code }} — {{ $store->name }}</option>
+                            <option value="{{ $store->id }}" @selected($isOpenAgain && old('to_store_id') == $store->id)>{{ $store->store_code }} · {{ $store->name }}</option>
                         @endforeach
                     </select>
                     @if ($isOpenAgain) @error('to_store_id') <div class="invalid-feedback">{{ $message }}</div> @enderror @endif
@@ -58,10 +58,6 @@
                 <textarea id="transfer_remarks" name="remarks" rows="2" maxlength="1000" class="form-control"
                           placeholder="Reason for the move">{{ $isOpenAgain ? old('remarks') : '' }}</textarea>
 
-                <p class="form-text mb-0 mt-3">
-                    <i class="bi bi-info-circle"></i>
-                    The asset stays here until the receiving store accepts. Its tag never changes.
-                </p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>

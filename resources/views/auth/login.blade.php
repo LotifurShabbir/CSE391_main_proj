@@ -3,12 +3,11 @@
 @section('title', 'Sign in')
 
 @section('top-link')
-    <span class="auth-top-link">New to the team? <a href="{{ route('register') }}" class="fw-medium">Request access</a></span>
+    <span class="auth-top-link"><a href="{{ route('register') }}" class="fw-medium">Create an account</a></span>
 @endsection
 
 @section('content')
-    <h1>Sign in</h1>
-    <p class="intro">Access your branch workspace</p>
+    <h1 class="mb-4">Sign in</h1>
 
     <form method="POST" action="{{ route('login') }}" novalidate>
         @csrf
@@ -17,7 +16,7 @@
             <label for="email" class="form-label">Email</label>
             <input type="email" id="email" name="email" value="{{ old('email') }}"
                    class="form-control @error('email') is-invalid @enderror"
-                   placeholder="name@company.com" autocomplete="email" required autofocus>
+                   autocomplete="email" required autofocus>
             @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
 

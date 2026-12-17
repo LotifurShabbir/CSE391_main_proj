@@ -11,20 +11,13 @@
     <div class="page-header">
         <div>
             <div class="crumbs">
-                <a href="{{ route('dashboard') }}">Overview</a><span class="sep">/</span>
+                <a href="{{ route('dashboard') }}">Home</a><span class="sep">/</span>
                 <span class="current">Transfers</span>
             </div>
             <h1>Transfers</h1>
-            <div class="page-meta">
-                @if ($user->isHq())
-                    <span class="chip"><i class="bi bi-buildings"></i>All stores</span>
-                @else
-                    <span class="chip"><span class="mono">{{ $user->store->store_code }}</span>In and out of {{ $user->store->name }}</span>
-                @endif
-                @if ($awaitingReview->isNotEmpty())
-                    <span class="status status-warn num">{{ $awaitingReview->count() }} awaiting you</span>
-                @endif
-            </div>
+            @if ($awaitingReview->isNotEmpty())
+                <div class="page-meta"><span class="status status-warn num">{{ $awaitingReview->count() }} awaiting you</span></div>
+            @endif
         </div>
         <div class="page-actions">
             <a href="{{ route('transfers.export', request()->query()) }}" class="btn btn-light"><i class="bi bi-download"></i> Export CSV</a>
@@ -42,21 +35,16 @@
                     <span class="status status-warn">Pending incoming</span>
                     <h2 class="card-title">Waiting for your decision</h2>
                 </div>
-                <span class="small text-muted">The asset moves only when you accept.</span>
             </div>
             @foreach ($awaitingReview as $transfer)
                 <div class="list-row review-row">
                     <div class="d-flex align-items-center gap-3 min-w-0 flex-wrap">
-                        <a href="{{ route('assets.show', $transfer->asset) }}"><span class="asset-tag">{{ $transfer->asset->asset_tag }}</span></a>
+                        @include('partials.asset-tag', ['tag' => $transfer->asset->asset_tag, 'href' => route('assets.show', $transfer->asset)])
                         <div class="min-w-0">
                             <div class="fw-semibold text-ink text-truncate">{{ $transfer->asset->equipment_name }}</div>
-                            <div class="x-small text-muted">
-                                <span class="mono">{{ $transfer->fromStore->store_code }} → {{ $transfer->toStore->store_code }}</span>
-                                · {{ $transfer->initiator->name }} · {{ $transfer->initiated_at->diffForHumans() }}
+                            <div class="x-small text-muted" @if ($transfer->remarks) title="{{ $transfer->remarks }}" @endif>
+                                <span class="mono">{{ $transfer->fromStore->store_code }} to {{ $transfer->toStore->store_code }}</span> · {{ $transfer->initiated_at->format('j M') }}
                             </div>
-                            @if ($transfer->remarks)
-                                <div class="x-small text-muted fst-italic text-truncate" title="{{ $transfer->remarks }}">“{{ $transfer->remarks }}”</div>
-                            @endif
                         </div>
                     </div>
                     <div class="d-flex gap-2 flex-shrink-0">
@@ -110,7 +98,7 @@
         @if ($transfers->isEmpty())
             <div class="empty-state">
                 <i class="bi bi-arrow-left-right"></i>
-                {{ $hasFilters ? 'No transfers match your filters.' : 'No transfers yet.' }}
+                {{ $hasFilters ? 'No records found.' : 'No transfers yet.' }}
             </div>
         @else
             <div class="table-responsive">
@@ -134,38 +122,30 @@
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
                                         @if (! $transfer->asset->trashed() && ($user->isHq() || $transfer->asset->store_id === $user->store_id))
-                                            <a href="{{ route('assets.show', $transfer->asset) }}"><span class="asset-tag">{{ $transfer->asset->asset_tag }}</span></a>
+                                            @include('partials.asset-tag', ['tag' => $transfer->asset->asset_tag, 'href' => route('assets.show', $transfer->asset)])
                                         @else
-                                            <span class="asset-tag">{{ $transfer->asset->asset_tag }}</span>
+                                            @include('partials.asset-tag', ['tag' => $transfer->asset->asset_tag])
                                         @endif
                                         <span class="cell-primary text-truncate d-none d-sm-inline">{{ $transfer->asset->equipment_name }}</span>
                                     </div>
                                 </td>
                                 <td class="text-nowrap">
                                     <span class="store-code">{{ $transfer->fromStore->store_code }}</span>
-                                    <i class="bi bi-arrow-right text-faint mx-1"></i>
+                                    <span class="text-faint mx-1">to</span>
                                     <span class="store-code">{{ $transfer->toStore->store_code }}</span>
-                                    @if ($user->isManager())
-                                        <div class="cell-sub mt-1">{{ $isIncoming ? 'Incoming' : 'Outgoing' }}</div>
-                                    @endif
                                 </td>
                                 <td class="d-none d-md-table-cell">
-                                    <div class="num text-nowrap">{{ $transfer->initiated_at->format('j M Y') }}</div>
-                                    <div class="cell-sub">{{ $transfer->initiator->name }}</div>
+                                    <span class="num text-nowrap" title="{{ $transfer->initiator->name }}">{{ $transfer->initiated_at->format('j M Y') }}</span>
                                 </td>
                                 <td class="d-none d-lg-table-cell">
                                     @if ($transfer->reviewed_at)
-                                        <div class="num text-nowrap">{{ $transfer->reviewed_at->format('j M Y') }}</div>
-                                        <div class="cell-sub">{{ $transfer->reviewer?->name }}</div>
+                                        <span class="num text-nowrap" title="{{ $transfer->reviewer?->name }}">{{ $transfer->reviewed_at->format('j M Y') }}</span>
                                     @else
                                         <span class="text-faint">—</span>
                                     @endif
                                 </td>
                                 <td>
                                     @include('partials.status-badge', ['status' => $transfer->status])
-                                    @if ($transfer->status === 'pending' && ! $transfer->canBeReviewedBy($user))
-                                        <div class="cell-sub mt-1">Waiting for {{ $transfer->toStore->store_code }}</div>
-                                    @endif
                                 </td>
                                 <td class="col-actions">
                                     @if ($transfer->status === 'pending' && $transfer->canBeReviewedBy($user))
