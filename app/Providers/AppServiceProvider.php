@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,5 +23,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Pagination links styled with Bootstrap 5 classes.
         Paginator::useBootstrapFive();
+        if ($this->app->environment('production')) {
+           URL::forceScheme('https');
+}
     }
 }

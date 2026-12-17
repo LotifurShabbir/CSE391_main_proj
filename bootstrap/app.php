@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // route('...')->middleware('role:hq_admin,store_manager')
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'prevent-back-history' => PreventBackHistory::class, // no browser cache for signed-in pages
